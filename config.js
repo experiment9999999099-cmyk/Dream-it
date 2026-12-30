@@ -7,8 +7,8 @@ window.DREAM_IT_CONFIG = {
 };
 
 window.dreamItSupabase = window.supabase.createClient(
-  window.DREAM_IT_CONFIG.SUPABASE_URL,
-  window.DREAM_IT_CONFIG.SUPABASE_PUBLISHABLE_KEY,
+  window.DREAM_IT_CONFIG.SUPABASE_URL.trim(),
+  window.DREAM_IT_CONFIG.SUPABASE_PUBLISHABLE_KEY.trim(),
   {
     auth: {
       persistSession: true,
