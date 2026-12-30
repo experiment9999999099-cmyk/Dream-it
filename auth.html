@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dream it - Login</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b16;color:white;font-family:Arial,sans-serif}
+header{text-align:center;padding:25px;color:#a78bfa;font-size:28px;font-weight:bold}
+main{max-width:430px;margin:45px auto;padding:25px;background:#17172a;border:1px solid #393451;border-radius:18px}
+h1{text-align:center}
+p{text-align:center;color:#aaa}
+input{width:100%;padding:14px;margin:10px 0;background:#0b0b16;color:white;border:1px solid #45415f;border-radius:8px}
+button{width:100%;padding:14px;margin-top:12px;background:#8055e9;color:white;border:0;border-radius:8px;font-size:16px;cursor:pointer}
+.secondary{background:#34304c}
+#status{font-size:14px;overflow-wrap:anywhere}
+#account{display:none;text-align:center}
+a{color:#c4b5fd}
+nav{text-align:center;padding:15px}
+nav a{margin:8px}
+</style>
+</head>
+<body>
+<header>✦ dream it</header>
+<nav>
+<a href="index.html">Home</a>
+<a href="viewer.html">3D Viewer</a>
+<a href="gallery.html">My Gallery</a>
+</nav>
+<main>
+<div id="login">
+<h1>Welcome to dream it</h1>
+<p>Create your account or sign in.</p>
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<button onclick="signup()">Create Account</button>
+<button class="secondary" onclick="login()">Login</button>
+<p id="status"></p>
+</div>
+<div id="account">
+<h1>Welcome!</h1>
+<p>You are logged in as:</p>
+<p id="userEmail"></p>
+<button onclick="logout()">Logout</button>
+</div>
+</main>
+<script>
+const SUPABASE_URL = " ibvirridpphdsspfguvo ";
+const SUPABASE_KEY = " sb_publishable_dCjLdeW_rK2JxI3iwIbt3w_TAa4RCAm ";
+
+const client = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
+const statusBox = document.getElementById("status");
+
+async function signup(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email || password.length<6){
+  statusBox.textContent="Enter a valid email and password of at least 6 characters.";
+  return;
+ }
+ statusBox.textContent="Creating account...";
+ const {data,error}=await client.auth.signUp({email,password});
+ if(error){
+  statusBox.textContent=error.message;
+ }else if(data.session){
+  statusBox.textContent="Account created successfully!";
+  showAccount(data.user);
+ }else{
+  statusBox.textContent="Account created! Check your email for the confirmation link.";
+ }
+}
+
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ statusBox.textContent="Logging in...";
+ const {data,error}=await client.auth.signInWithPassword({email,password});
+ if(error){
+  statusBox.textContent=error.message;
+ }else{
+  showAccount(data.user);
+ }
+}
+
+function showAccount(user){
+ document.getElementById("login").style.display="none";
+ document.getElementById("account").style.display="block";
+ document.getElementById("userEmail").textContent=user.email;
+}
+
+async function logout(){
+ await client.auth.signOut();
+ document.getElementById("account").style.display="none";
+ document.getElementById("login").style.display="block";
+ statusBox.textContent="You have logged out.";
+}
+
+async function checkSession(){
+ const {data}=await client.auth.getSession();
+ if(data.session) showAccount(data.session.user);
+}
+
+checkSession();
+</script>
+</body>
+</html>
