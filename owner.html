@@ -377,58 +377,55 @@
         : date.toLocaleString();
     }
 
-    async function verifyOwner() {
+async function verifyOwner() {
+  try {
+    checking.textContent = "Checking login session...";
 
-      try {
+    const { data, error } = await supabase.auth.getSession();
 
-        const {
-          data: { user },
-          error: authError
-        } = await supabase.auth.getUser();
+    if (error) throw error;
 
-        if (authError) throw authError;
+    const session = data.session;
 
-        if (!user) {
-          window.location.replace("auth.html");
-          return;
-        }
-
-        // Read the role from the authenticated user's own
-        // Supabase profiles record.
-
-        const { data: profile, error: profileError } =
-          await supabase
-            .from("profiles")
-            .select("id, email, role")
-            .eq("id", user.id)
-            .maybeSingle();
-
-        if (profileError) throw profileError;
-
-        if (!profile || profile.role !== "owner") {
-          checking.style.display = "none";
-          denied.style.display = "block";
-          return;
-        }
-
-        verifiedOwner = true;
-
-        document.getElementById("ownerEmail").textContent =
-          user.email || profile.email || "Owner account";
-
-        checking.style.display = "none";
-        panel.style.display = "block";
-
-        await loadStatistics();
-
-      } catch (error) {
-
-        checking.textContent =
-          "Unable to verify owner access: " + error.message;
-
-      }
-
+    if (!session) {
+      window.location.replace("auth.html");
+      return;
     }
+
+    checking.textContent = "Checking owner permissions...";
+
+    const { data: profile, error: profileError } =
+      await supabase
+        .from("profiles")
+        .select("id, email, role")
+        .eq("id", session.user.id)
+        .maybeSingle();
+
+    if (profileError) throw profileError;
+
+    if (!profile || profile.role !== "owner") {
+      checking.style.display = "none";
+      denied.style.display = "block";
+      return;
+    }
+
+    verifiedOwner = true;
+
+    document.getElementById("ownerEmail").textContent =
+      session.user.email || profile.email || "Owner";
+
+    checking.style.display = "none";
+    panel.style.display = "block";
+
+    await loadStatistics();
+
+  } catch (error) {
+    checking.textContent =
+      "Verification error: " + error.message;
+  }
+}
+
+    
 
     async function loadStatistics() {
 
