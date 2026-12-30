@@ -52,8 +52,16 @@ const SUPABASE_URL = "   https://ibvirridpphdsspfguvo.supabase.co  ";
 const SUPABASE_KEY = " sb_publishable_dCjLdeW_rK2JxI3iwIbt3w_TAa4RCAm ";
 
 const client = window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_KEY
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storageKey: "dream-it-auth"
+    }
+  }
 );
 
 const statusBox = document.getElementById("status");
