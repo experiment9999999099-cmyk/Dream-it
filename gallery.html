@@ -35,6 +35,23 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 </script>
+  <script>
+async function checkUser() {
+  const { data, error } = await supabaseClient.auth.getUser();
+
+  if (error || !data.user) {
+    document.body.innerHTML = `
+      <h2>Please log in to Dream It</h2>
+      <a href="auth.html">Go to Login</a>
+    `;
+    return;
+  }
+
+  document.getElementById("userEmail").textContent =
+    "Logged in as: " + data.user.email;
+}
+
+</script>
 </head>
 <body>
 <header><div class="logo">✦ dream it</div></header>
@@ -59,7 +76,7 @@ const supabaseClient = window.supabase.createClient(
 <div id="gallery"></div>
 </main>
 <footer>© 2026 dream it • My Creative Space</footer> 
-
+<p id="userEmail">Checking account...</p>
 <script>
 const DB_NAME="dreamItGallery";
 const STORE="models";
