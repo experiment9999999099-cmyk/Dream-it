@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dream it - AI 3D Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b16;color:white;font-family:Arial,sans-serif}
+header{padding:22px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #29283e}
+.logo{font-size:27px;font-weight:bold;color:#a78bfa}
+.hero{text-align:center;padding:65px 20px 35px}
+h1{font-size:clamp(36px,7vw,65px);margin:10px}
+h1 span{color:#a78bfa}
+.hero p{color:#aaa;line-height:1.7}
+.panel{max-width:750px;margin:25px auto;padding:25px;background:#17172a;border:1px solid #33304e;border-radius:18px}
+.tabs{display:flex;gap:10px;margin-bottom:20px}
+button{background:#292743;color:white;border:0;padding:13px 18px;border-radius:9px;cursor:pointer}
+button.active,.generate{background:#8055e9}
+textarea{width:100%;height:115px;background:#0d0d1b;color:white;border:1px solid #45415f;border-radius:10px;padding:15px;font-size:15px;resize:vertical}
+input[type=file]{width:100%;margin:18px 0;color:#ccc}
+.generate{width:100%;font-size:16px;font-weight:bold;margin-top:12px}
+.note{text-align:center;color:#999;font-size:12px;margin-top:15px}
+footer{text-align:center;color:#777;padding:35px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">✦ dream it</div>
+<div>AI 3D Studio</div>
+</header>
+<section class="hero">
+<h1>Imagine it. <span>Create it.</span></h1>
+<p>Turn your ideas and images into 3D creations.<br>Your imagination starts here.</p>
+</section>
+<div class="panel">
+<div class="tabs">
+<button id="textTab" class="active" onclick="showText()">Text to 3D</button>
+<button id="imageTab" onclick="showImage()">Image to 3D</button>
+</div>
+<div id="textArea">
+<h3>Describe your 3D model</h3>
+<textarea id="prompt" placeholder="Example: A futuristic sports car with glowing blue lights..."></textarea>
+</div>
+<div id="imageArea" class="hidden">
+<h3>Upload your reference image</h3>
+<input type="file" id="imageFile" accept="image/*">
+</div>
+<button class="generate" onclick="generate()">Create my 3D model ✨</button>
+<p class="note" id="message">Free starter preview • AI generation will be connected later</p>
+</div>
+<footer>© 2026 dream it • Imagine without limits</footer>
+<script>
+let mode="text";
+function showText(){
+mode="text";
+textArea.classList.remove("hidden");
+imageArea.classList.add("hidden");
+textTab.classList.add("active");
+imageTab.classList.remove("active");
+}
+function showImage(){
+mode="image";
+textArea.classList.add("hidden");
+imageArea.classList.remove("hidden");
+imageTab.classList.add("active");
+textTab.classList.remove("active");
+}
+function generate(){
+if(mode==="text" && !prompt.value.trim()){
+message.textContent="Please describe your 3D model first.";
+return;
+}
+if(mode==="image" && !imageFile.files.length){
+message.textContent="Please choose an image first.";
+return;
+}
+message.textContent="Your request is ready! AI generation will be connected in a later step.";
+}
+</script>
+</body>
+</html>
