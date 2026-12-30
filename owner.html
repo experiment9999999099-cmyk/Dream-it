@@ -1,0 +1,627 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Dream It — Owner Control Center</title>
+
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+
+  <style>
+    .owner-header {
+      padding: 22px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 18px;
+      margin: 20px 0;
+    }
+
+    .owner-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+      gap: 15px;
+      margin: 20px 0;
+    }
+
+    .owner-stat {
+      padding: 20px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.12);
+    }
+
+    .owner-stat strong {
+      display: block;
+      font-size: 28px;
+      margin-top: 10px;
+    }
+
+    .owner-section {
+      padding: 20px;
+      margin: 22px 0;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 16px;
+      overflow-x: auto;
+    }
+
+    .owner-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 550px;
+    }
+
+    .owner-table th,
+    .owner-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+      overflow-wrap: anywhere;
+    }
+
+    .owner-table th {
+      opacity: .7;
+    }
+
+    .owner-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 15px;
+    }
+
+    .owner-actions button {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .owner-warning {
+      padding: 15px;
+      border: 1px solid rgba(255,190,80,.4);
+      background: rgba(255,190,80,.08);
+      border-radius: 12px;
+      margin: 15px 0;
+    }
+
+    .owner-status {
+      overflow-wrap: anywhere;
+      margin: 15px 0;
+    }
+
+    .restricted {
+      display: none;
+    }
+  </style>
+</head>
+
+<body data-page="owner">
+
+  <div class="wrap">
+
+    <header class="header">
+      <h1>Dream It</h1>
+
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="gallery.html">Gallery</a>
+        <a href="profile.html">Profile</a>
+      </nav>
+    </header>
+
+    <main class="section">
+
+      <div class="eyebrow">PRIVATE ADMINISTRATION</div>
+
+      <h2>Owner Control Center</h2>
+
+      <p class="muted">
+        Manage and monitor your Dream It website.
+      </p>
+
+      <div id="checking">
+        Verifying owner permissions...
+      </div>
+
+      <div id="denied" class="owner-warning restricted">
+        <h3>Access denied</h3>
+        <p>
+          This account does not have verified owner permissions.
+          Only the designated website owner can access this page.
+        </p>
+        <a class="btn" href="dashboard.html">Return to Dashboard</a>
+      </div>
+
+      <div id="ownerPanel" class="restricted">
+
+        <div class="owner-header">
+          <h3>Welcome, Website Owner</h3>
+          <p id="ownerEmail" class="muted"></p>
+          <p>
+            <span>Verified role: </span>
+            <strong id="ownerRole">owner</strong>
+          </p>
+
+          <div class="owner-actions">
+            <button class="btn primary" id="refreshBtn" type="button">
+              Refresh Statistics
+            </button>
+
+            <button class="btn" id="logoutBtn" type="button">
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        <div id="ownerMessage" class="owner-status"></div>
+
+        <h3>Website Overview</h3>
+
+        <div class="owner-grid">
+
+          <div class="owner-stat">
+            Registered users
+            <strong id="totalUsers">—</strong>
+          </div>
+
+          <div class="owner-stat">
+            Owner accounts
+            <strong id="ownerCount">—</strong>
+          </div>
+
+          <div class="owner-stat">
+            Other user accounts
+            <strong id="normalUsers">—</strong>
+          </div>
+
+          <div class="owner-stat">
+            Display credits
+            <strong id="totalCredits">—</strong>
+          </div>
+
+        </div>
+
+        <p class="muted">
+          These statistics reflect database records accessible
+          under your current Supabase policies. Credits are
+          display values, not an enforced generation quota.
+        </p>
+
+        <section class="owner-section">
+
+          <h3>User Management</h3>
+
+          <p class="muted">
+            View registered Dream It accounts and their roles.
+          </p>
+
+          <div class="owner-actions">
+            <button class="btn" id="loadUsersBtn" type="button">
+              Load Users
+            </button>
+          </div>
+
+          <div style="overflow-x:auto">
+
+            <table class="owner-table">
+
+              <thead>
+                <tr>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Credits</th>
+                  <th>Joined</th>
+                </tr>
+              </thead>
+
+              <tbody id="usersTable">
+                <tr>
+                  <td colspan="4">Users have not been loaded.</td>
+                </tr>
+              </tbody>
+
+            </table>
+
+          </div>
+
+          <p class="muted">
+            Role and credit changes are intentionally not available
+            from this browser page. Change privileged account
+            permissions through the Supabase SQL Editor.
+          </p>
+
+        </section>
+
+        <section class="owner-section">
+
+          <h3>Website Activity</h3>
+
+          <p class="muted">
+            Recent signed-in page activity recorded by Dream It.
+          </p>
+
+          <button class="btn" id="loadActivityBtn" type="button">
+            Load Activity
+          </button>
+
+          <div style="overflow-x:auto">
+
+            <table class="owner-table">
+
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Page</th>
+                  <th>User ID</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+
+              <tbody id="activityTable">
+                <tr>
+                  <td colspan="4">
+                    Activity has not been loaded.
+                  </td>
+                </tr>
+              </tbody>
+
+            </table>
+
+          </div>
+
+          <p class="muted">
+            This is not a complete public traffic analytics system.
+            It records only events that the website actually sends.
+          </p>
+
+        </section>
+
+        <section class="owner-section">
+
+          <h3>Storage Information</h3>
+
+          <p>
+            Storage bucket:
+            <strong>3d-models</strong>
+          </p>
+
+          <p>
+            Storage access:
+            <strong>Private</strong>
+          </p>
+
+          <p class="muted">
+            Individual users' model files are protected by your
+            Supabase Storage policies.
+          </p>
+
+          <a class="btn" href="gallery.html">
+            Open Gallery
+          </a>
+
+        </section>
+
+        <section class="owner-section">
+
+          <h3>Website Shortcuts</h3>
+
+          <div class="grid">
+
+            <a class="card" href="dashboard.html">
+              <h3>Dashboard →</h3>
+              <p>Open the user workspace.</p>
+            </a>
+
+            <a class="card" href="generate.html">
+              <h3>Generator →</h3>
+              <p>Open the creation studio.</p>
+            </a>
+
+            <a class="card" href="gallery.html">
+              <h3>Gallery →</h3>
+              <p>Open model storage.</p>
+            </a>
+
+          </div>
+
+        </section>
+
+      </div>
+
+      <div class="section">
+        <a class="btn primary" href="supabase_setup.sql">
+          Next file: Database Setup →
+        </a>
+      </div>
+
+    </main>
+
+    <footer class="footer">
+      <p>© 2026 Dream It. Owner Control Center.</p>
+    </footer>
+
+  </div>
+
+  <script>
+
+    let verifiedOwner = false;
+
+    const supabase = window.dreamItSupabase;
+
+    const checking = document.getElementById("checking");
+    const denied = document.getElementById("denied");
+    const panel = document.getElementById("ownerPanel");
+    const message = document.getElementById("ownerMessage");
+
+    function setMessage(text) {
+      message.textContent = text;
+    }
+
+    function setCell(row, value) {
+      const cell = document.createElement("td");
+      cell.textContent = value == null ? "—" : String(value);
+      row.appendChild(cell);
+    }
+
+    function formatDate(value) {
+      if (!value) return "—";
+
+      const date = new Date(value);
+
+      return Number.isNaN(date.getTime())
+        ? "—"
+        : date.toLocaleString();
+    }
+
+    async function verifyOwner() {
+
+      try {
+
+        const {
+          data: { user },
+          error: authError
+        } = await supabase.auth.getUser();
+
+        if (authError) throw authError;
+
+        if (!user) {
+          window.location.replace("auth.html");
+          return;
+        }
+
+        // Read the role from the authenticated user's own
+        // Supabase profiles record.
+
+        const { data: profile, error: profileError } =
+          await supabase
+            .from("profiles")
+            .select("id, email, role")
+            .eq("id", user.id)
+            .maybeSingle();
+
+        if (profileError) throw profileError;
+
+        if (!profile || profile.role !== "owner") {
+          checking.style.display = "none";
+          denied.style.display = "block";
+          return;
+        }
+
+        verifiedOwner = true;
+
+        document.getElementById("ownerEmail").textContent =
+          user.email || profile.email || "Owner account";
+
+        checking.style.display = "none";
+        panel.style.display = "block";
+
+        await loadStatistics();
+
+      } catch (error) {
+
+        checking.textContent =
+          "Unable to verify owner access: " + error.message;
+
+      }
+
+    }
+
+    async function loadStatistics() {
+
+      if (!verifiedOwner) return;
+
+      setMessage("Loading website statistics...");
+
+      try {
+
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id, email, role, credits, created_at")
+          .limit(500);
+
+        if (error) throw error;
+
+        const users = data || [];
+
+        const owners = users.filter(function(user) {
+          return user.role === "owner";
+        });
+
+        const normal = users.filter(function(user) {
+          return user.role !== "owner";
+        });
+
+        const credits = users.reduce(function(total, user) {
+          return total + (Number(user.credits) || 0);
+        }, 0);
+
+        document.getElementById("totalUsers").textContent =
+          users.length;
+
+        document.getElementById("ownerCount").textContent =
+          owners.length;
+
+        document.getElementById("normalUsers").textContent =
+          normal.length;
+
+        document.getElementById("totalCredits").textContent =
+          credits;
+
+        setMessage("Statistics updated successfully.");
+
+      } catch (error) {
+
+        setMessage(
+          "Could not load statistics. Check the owner SELECT policies: " +
+          error.message
+        );
+
+      }
+
+    }
+
+    async function loadUsers() {
+
+      if (!verifiedOwner) return;
+
+      const tbody = document.getElementById("usersTable");
+
+      tbody.replaceChildren();
+
+      try {
+
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id, email, role, credits, created_at")
+          .order("created_at", { ascending: false })
+          .limit(500);
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+          const row = tbody.insertRow();
+          const cell = row.insertCell();
+          cell.colSpan = 4;
+          cell.textContent = "No user records found.";
+          return;
+        }
+
+        data.forEach(function(user) {
+
+          const row = tbody.insertRow();
+
+          setCell(row, user.email);
+          setCell(row, user.role);
+          setCell(row, user.credits);
+          setCell(row, formatDate(user.created_at));
+
+        });
+
+        setMessage("User list loaded.");
+
+      } catch (error) {
+
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 4;
+        cell.textContent = "Unable to load users: " + error.message;
+
+      }
+
+    }
+
+    async function loadActivity() {
+
+      if (!verifiedOwner) return;
+
+      const tbody = document.getElementById("activityTable");
+
+      tbody.replaceChildren();
+
+      try {
+
+        const { data, error } = await supabase
+          .from("activity_logs")
+          .select("event, page, user_id, created_at")
+          .order("created_at", { ascending: false })
+          .limit(100);
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+
+          const row = tbody.insertRow();
+          const cell = row.insertCell();
+          cell.colSpan = 4;
+          cell.textContent = "No activity records found.";
+
+          return;
+
+        }
+
+        data.forEach(function(item) {
+
+          const row = tbody.insertRow();
+
+          setCell(row, item.event);
+          setCell(row, item.page);
+          setCell(row, item.user_id);
+          setCell(row, formatDate(item.created_at));
+
+        });
+
+        setMessage("Activity records loaded.");
+
+      } catch (error) {
+
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+
+        cell.colSpan = 4;
+
+        cell.textContent =
+          "Activity unavailable. Check activity_logs table and owner policies: " +
+          error.message;
+
+      }
+
+    }
+
+    document.getElementById("refreshBtn")
+      .addEventListener("click", loadStatistics);
+
+    document.getElementById("loadUsersBtn")
+      .addEventListener("click", loadUsers);
+
+    document.getElementById("loadActivityBtn")
+      .addEventListener("click", loadActivity);
+
+    document.getElementById("logoutBtn")
+      .addEventListener("click", async function() {
+
+        this.disabled = true;
+        this.textContent = "Signing out...";
+
+        const { error } = await supabase.auth.signOut();
+
+        if (error) {
+          setMessage(error.message);
+          this.disabled = false;
+          this.textContent = "Sign Out";
+          return;
+        }
+
+        window.location.replace("auth.html");
+
+      });
+
+    verifyOwner();
+
+  </script>
+
+</body>
+</html>

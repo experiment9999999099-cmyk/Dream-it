@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Dream It — 3D Viewer</title>
+
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+
+  <script
+    type="module"
+    src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js">
+  </script>
+
+  <style>
+    .viewer-container {
+      width: 100%;
+      margin-top: 25px;
+      background: #101827;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    model-viewer {
+      width: 100%;
+      height: min(65vh, 550px);
+      min-height: 320px;
+      background: radial-gradient(circle, #26354d, #101827);
+    }
+
+    .viewer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .viewer-controls button,
+    .viewer-controls a {
+      flex: 1;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .viewer-input {
+      margin-top: 25px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 15px;
+    }
+
+    .viewer-note {
+      font-size: 13px;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+
+<body data-page="viewer">
+
+  <div class="wrap">
+
+    <header class="header">
+      <h1>Dream It</h1>
+
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="gallery.html">Gallery</a>
+        <a href="profile.html">Profile</a>
+      </nav>
+    </header>
+
+    <main class="section">
+
+      <div class="eyebrow">3D EXPERIENCE</div>
+
+      <h2>Interactive 3D Viewer</h2>
+
+      <p class="muted">
+        Explore your 3D creations from every angle.
+      </p>
+
+      <div class="viewer-container">
+
+        <model-viewer
+          id="modelViewer"
+          camera-controls
+          auto-rotate
+          shadow-intensity="1"
+          exposure="1"
+          environment-image="neutral"
+          interaction-prompt="auto"
+          alt="Dream It 3D model viewer">
+        </model-viewer>
+
+      </div>
+
+      <div class="viewer-controls">
+
+        <button class="btn" id="resetBtn" type="button">
+          Reset View
+        </button>
+
+        <button class="btn" id="rotateBtn" type="button">
+          Stop Rotation
+        </button>
+
+        <button class="btn" id="fullscreenBtn" type="button">
+          Full Screen
+        </button>
+
+      </div>
+
+      <div class="viewer-input">
+
+        <h3>Load a model from your phone</h3>
+
+        <p class="viewer-note">
+          Select a GLB file stored on your device.
+        </p>
+
+        <input
+          type="file"
+          id="localModel"
+          accept=".glb,model/gltf-binary">
+
+        <p class="viewer-note">
+          Local files are previewed in your browser and are not uploaded.
+        </p>
+
+      </div>
+
+      <div class="viewer-input">
+
+        <h3>Open a private gallery model</h3>
+
+        <p class="viewer-note">
+          Enter the exact file path of a model in your private
+          3D-models storage bucket.
+        </p>
+
+        <input
+          type="text"
+          id="modelPath"
+          placeholder="your-user-id/model.glb">
+
+        <button
+          class="btn primary"
+          id="cloudLoadBtn"
+          type="button">
+          Load Cloud Model
+        </button>
+
+      </div>
+
+      <div id="viewerStatus" class="status">
+        Viewer ready. Load a GLB model to begin.
+      </div>
+
+      <div class="section">
+        <a class="btn" href="gallery.html">
+          ← Back to Gallery
+        </a>
+      </div>
+
+      <div class="section">
+        <a class="btn primary" href="generate.html">
+          Next file: Generate →
+        </a>
+      </div>
+
+    </main>
+
+    <footer class="footer">
+      <p>© 2026 Dream It. Create your imagination.</p>
+    </footer>
+
+  </div>
+
+  <script>
+    const viewer = document.getElementById("modelViewer");
+    const statusBox = document.getElementById("viewerStatus");
+
+    let localObjectUrl = null;
+
+    function showStatus(message) {
+      statusBox.textContent = message;
+    }
+
+    function loadModel(url) {
+      viewer.src = url;
+      showStatus("Loading 3D model...");
+
+      viewer.addEventListener("load", function loaded() {
+        showStatus("3D model loaded successfully.");
+      }, { once: true });
+
+      viewer.addEventListener("error", function failed() {
+        showStatus(
+          "Unable to load this model. Check that it is a valid GLB file."
+        );
+      }, { once: true });
+    }
+
+    document.getElementById("localModel")
+      .addEventListener("change", function () {
+
+        const file = this.files[0];
+
+        if (!file) return;
+
+        if (!file.name.toLowerCase().endsWith(".glb")) {
+          showStatus("Please select a .glb file.");
+          this.value = "";
+          return;
+        }
+
+        if (localObjectUrl) {
+          URL.revokeObjectURL(localObjectUrl);
+        }
+
+        localObjectUrl = URL.createObjectURL(file);
+
+        loadModel(localObjectUrl);
+
+      });
+
+    document.getElementById("resetBtn")
+      .addEventListener("click", function () {
+
+        viewer.cameraOrbit = "auto auto auto";
+        viewer.cameraTarget = "auto auto auto";
+        viewer.fieldOfView = "auto";
+
+        showStatus("Camera view reset.");
+
+      });
+
+    const rotateBtn = document.getElementById("rotateBtn");
+
+    rotateBtn.addEventListener("click", function () {
+
+      viewer.autoRotate = !viewer.autoRotate;
+
+      rotateBtn.textContent =
+        viewer.autoRotate ? "Stop Rotation" : "Start Rotation";
+
+    });
+
+    document.getElementById("fullscreenBtn")
+      .addEventListener("click", async function () {
+
+        try {
+
+          if (!document.fullscreenElement) {
+            await viewer.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+
+        } catch (error) {
+
+          showStatus("Full-screen mode is not supported here.");
+
+        }
+
+      });
+
+    document.getElementById("cloudLoadBtn")
+      .addEventListener("click", async function () {
+
+        const path = document.getElementById("modelPath")
+          .value.trim();
+
+        if (!path) {
+          showStatus("Enter a storage file path.");
+          return;
+        }
+
+        try {
+
+          const user = await DreamIt.requireUser();
+
+          if (!user) return;
+
+          // Only allow paths inside this user's own folder.
+          if (!path.startsWith(user.id + "/")) {
+            showStatus(
+              "For security, you can only open files in your own folder."
+            );
+            return;
+          }
+
+          if (!path.toLowerCase().endsWith(".glb")) {
+            showStatus("Only GLB models are supported.");
+            return;
+          }
+
+          const { data, error } =
+            await dreamItSupabase
+              .storage
+              .from("3d-models")
+              .createSignedUrl(path, 3600);
+
+          if (error) throw error;
+
+          loadModel(data.signedUrl);
+
+        } catch (error) {
+
+          showStatus(error.message);
+
+        }
+
+      });
+
+    // Accept an optional URL parameter:
+    // viewer.html?model=your-user-id/model.glb
+    const params = new URLSearchParams(window.location.search);
+    const initialPath = params.get("model");
+
+    if (initialPath) {
+      document.getElementById("modelPath").value = initialPath;
+    }
+
+    // Load an optional cloud model after authentication.
+    if (initialPath) {
+      document.getElementById("cloudLoadBtn").click();
+    }
+
+  </script>
+
+</body>
+</html>

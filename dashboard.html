@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dream It — Dashboard</title>
+
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</head>
+
+<body data-page="dashboard">
+
+  <div class="wrap">
+
+    <header class="header">
+      <h1>Dream It</h1>
+
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="gallery.html">Gallery</a>
+        <a href="profile.html">Profile</a>
+      </nav>
+    </header>
+
+    <main class="section">
+
+      <div class="eyebrow">YOUR WORKSPACE</div>
+
+      <h2 id="welcome">Your Dashboard</h2>
+
+      <p id="email" class="muted">
+        Checking your account...
+      </p>
+
+      <div class="stats">
+
+        <div class="card stat">
+          Account role
+          <strong id="role">Loading...</strong>
+        </div>
+
+        <div class="card stat">
+          Display credits
+          <strong id="credits">Loading...</strong>
+          <small>Not yet enforced as a generation limit</small>
+        </div>
+
+        <div class="card stat">
+          Your models
+          <strong id="models">Loading...</strong>
+        </div>
+
+        <div class="card stat">
+          Storage
+          <strong>Private</strong>
+        </div>
+
+      </div>
+
+      <h2>What would you like to do?</h2>
+
+      <div class="grid">
+
+        <a class="card" href="generate.html">
+          <h3>Start Creating →</h3>
+          <p>
+            Open your text-to-3D and image-to-3D workspace.
+          </p>
+        </a>
+
+        <a class="card" href="gallery.html">
+          <h3>My Gallery →</h3>
+          <p>
+            View, download and manage your uploaded 3D models.
+          </p>
+        </a>
+
+        <a class="card" href="profile.html">
+          <h3>My Profile →</h3>
+          <p>
+            View your account information and manage your profile.
+          </p>
+        </a>
+
+      </div>
+
+      <div id="msg" class="status"></div>
+
+      <div class="section">
+        <a class="btn primary" href="gallery.html">
+          Next file: Gallery →
+        </a>
+      </div>
+
+    </main>
+
+    <footer class="footer">
+      <p>© 2026 Dream It. Create your imagination.</p>
+    </footer>
+
+  </div>
+
+  <script>
+    (async function () {
+
+      try {
+
+        const user = await DreamIt.requireUser();
+
+        if (!user) return;
+
+        document.getElementById("welcome").textContent =
+          "Welcome back!";
+
+        document.getElementById("email").textContent =
+          user.email || "Signed-in user";
+
+        const profile = await DreamIt.profile(user.id);
+
+        if (profile) {
+          document.getElementById("role").textContent =
+            profile.role || "user";
+
+          document.getElementById("credits").textContent =
+            profile.credits ?? 0;
+        }
+
+        const { data, error } =
+          await dreamItSupabase
+            .storage
+            .from("3d-models")
+            .list(user.id, { limit: 100 });
+
+        if (error) throw error;
+
+        const modelFiles = (data || []).filter(function (file) {
+          return file.name && file.name !== ".emptyFolderPlaceholder";
+        });
+
+        document.getElementById("models").textContent =
+          modelFiles.length;
+
+      } catch (error) {
+
+        DreamIt.message(
+          "msg",
+          error.message || "Unable to load dashboard."
+        );
+
+      }
+
+    })();
+  </script>
+
+</body>
+</html>

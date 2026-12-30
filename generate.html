@@ -1,0 +1,480 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Dream It — AI 3D Generator</title>
+
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+
+  <style>
+    .generator-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 22px 0;
+    }
+
+    .generator-tabs button {
+      flex: 1;
+      min-width: 130px;
+    }
+
+    .generator-panel {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.13);
+      border-radius: 18px;
+      padding: 22px;
+      margin-top: 15px;
+    }
+
+    .generator-panel label {
+      display: block;
+      margin: 18px 0 8px;
+      font-weight: 600;
+    }
+
+    .generator-panel textarea,
+    .generator-panel select,
+    .generator-panel input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 13px;
+      border-radius: 10px;
+    }
+
+    .generator-panel textarea {
+      min-height: 125px;
+      resize: vertical;
+    }
+
+    .upload-area {
+      border: 2px dashed rgba(255,255,255,0.25);
+      border-radius: 15px;
+      padding: 25px;
+      text-align: center;
+      margin-top: 15px;
+    }
+
+    .preview-image {
+      display: none;
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      border-radius: 12px;
+      margin-top: 15px;
+    }
+
+    .notice {
+      padding: 15px;
+      border: 1px solid rgba(255,190,80,0.4);
+      background: rgba(255,190,80,0.08);
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+
+    .history-item {
+      padding: 13px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      overflow-wrap: anywhere;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+
+<body data-page="generate">
+
+  <div class="wrap">
+
+    <header class="header">
+      <h1>Dream It</h1>
+
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="gallery.html">Gallery</a>
+        <a href="profile.html">Profile</a>
+      </nav>
+    </header>
+
+    <main class="section">
+
+      <div class="eyebrow">AI CREATION STUDIO</div>
+
+      <h2>Create Your Imagination</h2>
+
+      <p class="muted">
+        Turn your ideas and images into 3D creations.
+      </p>
+
+      <div class="notice">
+        <strong>Generator status: Provider not connected</strong>
+        <p>
+          Your creation workspace is ready. Connect a real AI 3D
+          generation provider and secure backend before generating models.
+        </p>
+      </div>
+
+      <div class="generator-tabs">
+
+        <button
+          class="btn primary"
+          id="textTab"
+          type="button">
+          Text to 3D
+        </button>
+
+        <button
+          class="btn"
+          id="imageTab"
+          type="button">
+          Image to 3D
+        </button>
+
+      </div>
+
+      <!-- TEXT TO 3D -->
+
+      <section id="textPanel" class="generator-panel">
+
+        <h3>Text to 3D</h3>
+
+        <p class="muted">
+          Describe the object you want to create.
+        </p>
+
+        <label for="textPrompt">Your prompt</label>
+
+        <textarea
+          id="textPrompt"
+          maxlength="1500"
+          placeholder="Example: A futuristic sports car with glowing blue lights, detailed wheels and realistic metallic body...">
+        </textarea>
+
+        <p class="muted">
+          <span id="textCount">0</span> / 1500 characters
+        </p>
+
+        <label for="textStyle">Model style</label>
+
+        <select id="textStyle">
+          <option value="realistic">Realistic</option>
+          <option value="cartoon">Cartoon</option>
+          <option value="low-poly">Low Poly</option>
+          <option value="sculpture">Sculpture</option>
+          <option value="sci-fi">Sci-Fi</option>
+          <option value="fantasy">Fantasy</option>
+        </select>
+
+        <label for="textQuality">Quality preference</label>
+
+        <select id="textQuality">
+          <option value="standard">Standard</option>
+          <option value="high">High</option>
+        </select>
+
+        <button
+          class="btn primary"
+          id="textGenerate"
+          type="button">
+          Generate 3D Model
+        </button>
+
+      </section>
+
+      <!-- IMAGE TO 3D -->
+
+      <section
+        id="imagePanel"
+        class="generator-panel hidden">
+
+        <h3>Image to 3D</h3>
+
+        <p class="muted">
+          Upload an image of the object you want to turn into 3D.
+        </p>
+
+        <div class="upload-area">
+
+          <p>Select an image from your phone</p>
+
+          <input
+            type="file"
+            id="imageFile"
+            accept="image/png,image/jpeg,image/webp">
+
+          <img
+            id="imagePreview"
+            class="preview-image"
+            alt="Selected image preview">
+
+        </div>
+
+        <label for="imagePrompt">Additional instructions</label>
+
+        <textarea
+          id="imagePrompt"
+          maxlength="1000"
+          placeholder="Describe details you want in the 3D model...">
+        </textarea>
+
+        <label for="imageQuality">Quality preference</label>
+
+        <select id="imageQuality">
+          <option value="standard">Standard</option>
+          <option value="high">High</option>
+        </select>
+
+        <button
+          class="btn primary"
+          id="imageGenerate"
+          type="button">
+          Convert Image to 3D
+        </button>
+
+      </section>
+
+      <div id="generatorMessage" class="status"></div>
+
+      <!-- GENERATION HISTORY -->
+
+      <section class="section">
+
+        <h2>Generation History</h2>
+
+        <p class="muted">
+          Your previous generation requests on this device.
+        </p>
+
+        <div id="history">
+          No generation requests yet.
+        </div>
+
+      </section>
+
+      <div class="grid">
+
+        <a class="card" href="gallery.html">
+          <h3>My Gallery →</h3>
+          <p>View your saved 3D models.</p>
+        </a>
+
+        <a class="card" href="viewer.html">
+          <h3>3D Viewer →</h3>
+          <p>Explore your models in 3D.</p>
+        </a>
+
+      </div>
+
+      <div class="section">
+        <a class="btn primary" href="profile.html">
+          Next file: Profile →
+        </a>
+      </div>
+
+    </main>
+
+    <footer class="footer">
+      <p>© 2026 Dream It. Create your imagination.</p>
+    </footer>
+
+  </div>
+
+  <script>
+
+    const textTab = document.getElementById("textTab");
+    const imageTab = document.getElementById("imageTab");
+
+    const textPanel = document.getElementById("textPanel");
+    const imagePanel = document.getElementById("imagePanel");
+
+    const message = document.getElementById("generatorMessage");
+
+    function showMessage(text) {
+      message.textContent = text;
+    }
+
+    // Switch generator tabs.
+
+    textTab.addEventListener("click", function () {
+
+      textPanel.classList.remove("hidden");
+      imagePanel.classList.add("hidden");
+
+      textTab.classList.add("primary");
+      imageTab.classList.remove("primary");
+
+    });
+
+    imageTab.addEventListener("click", function () {
+
+      imagePanel.classList.remove("hidden");
+      textPanel.classList.add("hidden");
+
+      imageTab.classList.add("primary");
+      textTab.classList.remove("primary");
+
+    });
+
+    // Prompt character counter.
+
+    const promptInput = document.getElementById("textPrompt");
+
+    promptInput.addEventListener("input", function () {
+
+      document.getElementById("textCount").textContent =
+        this.value.length;
+
+    });
+
+    // Image preview.
+
+    let selectedImage = null;
+    let imageObjectUrl = null;
+
+    document.getElementById("imageFile")
+      .addEventListener("change", function () {
+
+        const file = this.files[0];
+
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+          showMessage("Please select a valid image.");
+          this.value = "";
+          return;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+          showMessage("Image must be smaller than 10 MB.");
+          this.value = "";
+          return;
+        }
+
+        selectedImage = file;
+
+        if (imageObjectUrl) {
+          URL.revokeObjectURL(imageObjectUrl);
+        }
+
+        imageObjectUrl = URL.createObjectURL(file);
+
+        const preview = document.getElementById("imagePreview");
+
+        preview.src = imageObjectUrl;
+        preview.style.display = "block";
+
+        showMessage("Image selected successfully.");
+
+      });
+
+    // Save request history locally.
+
+    function addHistory(type, prompt) {
+
+      const history = document.getElementById("history");
+
+      if (history.textContent.includes("No generation requests yet")) {
+        history.innerHTML = "";
+      }
+
+      const item = document.createElement("div");
+      item.className = "history-item";
+
+      const title = document.createElement("strong");
+      title.textContent = type;
+
+      const description = document.createElement("p");
+      description.textContent = prompt || "No additional description.";
+
+      const status = document.createElement("small");
+      status.textContent =
+        "Not submitted — AI provider not connected.";
+
+      item.append(title, description, status);
+
+      history.prepend(item);
+
+    }
+
+    // Text generation placeholder.
+
+    document.getElementById("textGenerate")
+      .addEventListener("click", async function () {
+
+        const prompt = promptInput.value.trim();
+
+        if (!prompt) {
+          showMessage("Please describe the 3D model first.");
+          return;
+        }
+
+        try {
+
+          const user = await DreamIt.requireUser();
+
+          if (!user) return;
+
+          addHistory("Text to 3D request", prompt);
+
+          showMessage(
+            "Your prompt is ready, but no AI generation provider is connected yet. No model has been generated."
+          );
+
+        } catch (error) {
+
+          showMessage(error.message);
+
+        }
+
+      });
+
+    // Image generation placeholder.
+
+    document.getElementById("imageGenerate")
+      .addEventListener("click", async function () {
+
+        if (!selectedImage) {
+          showMessage("Please select an image first.");
+          return;
+        }
+
+        try {
+
+          const user = await DreamIt.requireUser();
+
+          if (!user) return;
+
+          const prompt =
+            document.getElementById("imagePrompt").value.trim();
+
+          addHistory(
+            "Image to 3D request",
+            selectedImage.name + " — " + prompt
+          );
+
+          showMessage(
+            "Your image is ready, but no AI generation provider is connected yet. No model has been generated."
+          );
+
+        } catch (error) {
+
+          showMessage(error.message);
+
+        }
+
+      });
+
+  </script>
+
+</body>
+</html>
