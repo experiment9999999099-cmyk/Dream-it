@@ -1,0 +1,62 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dream it - 3D Viewer</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b16;color:white;font-family:Arial;text-align:center}
+header{padding:22px;color:#a78bfa;font-size:27px;font-weight:bold}
+main{max-width:850px;margin:25px auto;padding:20px}
+h1{font-size:36px}
+p{color:#aaa}
+.viewer{background:#17172a;border:1px solid #393451;border-radius:18px;padding:15px}
+model-viewer{width:100%;height:420px;background:#10101e;border-radius:12px}
+input{margin:20px;color:white;max-width:100%}
+button{background:#8055e9;color:white;border:0;border-radius:9px;padding:13px 20px;margin:8px;cursor:pointer}
+a{color:#c4b5fd}
+footer{color:#777;padding:30px}
+</style>
+</head>
+<body>
+<header>✦ dream it</header>
+<main>
+<h1>Your 3D Studio</h1>
+<p>Upload a GLB or GLTF model and explore it in 3D.</p>
+<div class="viewer">
+<model-viewer id="model" camera-controls auto-rotate
+shadow-intensity="1" exposure="1"
+alt="Your 3D model">
+</model-viewer>
+</div>
+<input type="file" id="file" accept=".glb,.gltf">
+<p id="status">Choose a 3D model to preview.</p>
+<button onclick="document.getElementById('model').resetTurntableRotation()">Reset View</button>
+<a id="download" hidden download>
+<button>Download Model</button>
+</a>
+</main>
+<footer>© 2026 dream it • 3D Creation Studio</footer>
+<script>
+const fileInput=document.getElementById('file');
+const viewer=document.getElementById('model');
+const status=document.getElementById('status');
+const download=document.getElementById('download');
+let currentURL;
+fileInput.addEventListener('change',()=>{
+ const file=fileInput.files[0];
+ if(!file)return;
+ if(currentURL)URL.revokeObjectURL(currentURL);
+ currentURL=URL.createObjectURL(file);
+ viewer.src=currentURL;
+ download.href=currentURL;
+ download.download=file.name;
+ download.hidden=false;
+ status.textContent="Model loaded! Rotate and zoom to explore.";
+});
+</script>
+</body>
+</html>
