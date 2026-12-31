@@ -830,6 +830,113 @@
       }
     });
 
+  // REGISTRATION GROWTH ANALYTICS
+  const registrationSection = document.createElement("section");
+  registrationSection.className = "admin-box";
+  registrationSection.innerHTML = `
+    <h3>User Registration Growth</h3>
+    <div class="admin-grid">
+      <div class="admin-stat">
+        Total registrations
+        <strong id="regTotal">—</strong>
+      </div>
+      <div class="admin-stat">
+        Registered this month
+        <strong id="regMonth">—</strong>
+      </div>
+      <div class="admin-stat">
+        Registered in 7 days
+        <strong id="regWeek">—</strong>
+      </div>
+    </div>
+    <button class="btn" id="refreshRegistrations">
+      Refresh Registration Trends
+    </button>
+    <p id="regStatus" class="muted">Not loaded.</p>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Date</th><th>New users</th></tr></thead>
+        <tbody id="regDailyTable">
+          <tr><td colspan="2">Not loaded.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  document.getElementById("loadUsersBtn")
+    .closest("section")
+    .before(registrationSection);
+
+  async function loadRegistrationTrends() {
+    if (!verifiedOwner) return;
+
+    const status = document.getElementById("regStatus");
+    status.textContent = "Loading registrations...";
+
+    try {
+      const { data, error } = await client
+        .from("profiles")
+        .select("created_at")
+        .order("created_at", { ascending: false })
+        .limit(5000);
+
+      if (error) throw error;
+
+      const users = data || [];
+      const now = new Date();
+      const month = users.filter(u => {
+        const d = new Date(u.created_at);
+        return d.getMonth() === now.getMonth() &&
+          d.getFullYear() === now.getFullYear();
+      }).length;
+
+      const weekStart = new Date(now);
+      weekStart.setHours(0, 0, 0, 0);
+      weekStart.setDate(weekStart.getDate() - 6);
+
+      const week = users.filter(u =>
+        new Date(u.created_at) >= weekStart
+      ).length;
+
+      document.getElementById("regTotal").textContent = users.length;
+      document.getElementById("regMonth").textContent = month;
+      document.getElementById("regWeek").textContent = week;
+
+      const counts = {};
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(now);
+        d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() - i);
+        counts[d.toLocaleDateString()] = 0;
+      }
+
+      users.forEach(u => {
+        const key = new Date(u.created_at).toLocaleDateString();
+        if (Object.prototype.hasOwnProperty.call(counts, key)) {
+          counts[key]++;
+        }
+      });
+
+      const tbody = document.getElementById("regDailyTable");
+      tbody.replaceChildren();
+
+      Object.entries(counts).forEach(([date, count]) => {
+        const row = tbody.insertRow();
+        addCell(row, date);
+        addCell(row, count);
+      });
+
+      status.textContent =
+        "Registration trends updated. " + users.length +
+        " profiles analysed.";
+    } catch (error) {
+      status.textContent = "Registration error: " + error.message;
+    }
+  }
+
+  document.getElementById("refreshRegistrations")
+    .addEventListener("click", loadRegistrationTrends);
+
   verifyOwner();
 
 })();
