@@ -350,7 +350,30 @@
 
     let verifiedOwner = false;
 
-    const dreamItClient = window.dreamItdreamItClient;;
+    const supabase =
+  window.dreamItSupabase ||
+  (window.supabase && window.DREAM_IT_CONFIG
+    ? window.supabase.createClient(
+        window.DREAM_IT_CONFIG.SUPABASE_URL.trim(),
+        window.DREAM_IT_CONFIG.SUPABASE_PUBLISHABLE_KEY.trim(),
+        {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+            storageKey: "dream-it-auth"
+          }
+        }
+      )
+    : null
+  );
+
+if (!supabase) {
+  checking.textContent = "Supabase client could not initialize. Please reload.";
+  throw new Error("Supabase client unavailable.");
+}
+
+window.dreamItSupabase = supabase;
 
     const checking = document.getElementById("checking");
     const denied = document.getElementById("denied");
