@@ -41,20 +41,25 @@
     // Record signed-in page views
     async logPage(page) {
       try {
-        const { data } = await sb().auth.getSession();
+        const { data, error } = await sb().auth.getSession();
 
+        if (error) throw error;
         if (!data.session) return;
 
-        await sb()
-          .from("activity_events")
+        const { error: insertError } = await sb()
+          .from("activity_logs")
           .insert({
             user_id: data.session.user.id,
-            page_name: page,
-            event_type: "page_view"
+            page: page,
+            event: "page_view"
           });
 
+        if (insertError) {
+          console.error("Activity logging failed:", insertError);
+        }
+
       } catch (error) {
-        // Analytics must never stop the website.
+        console.error("Activity logging error:", error);
       }
     },
 
@@ -64,7 +69,6 @@
 
       if (el) {
         el.textContent = msg;
-
         el.style.color = good
           ? "var(--good)"
           : "var(--muted)";
@@ -89,13 +93,11 @@
 
   // Automatically record the current page
   document.addEventListener("DOMContentLoaded", () => {
-
     const page = document.body.dataset.page;
 
     if (page) {
       window.DreamIt.logPage(page);
     }
-
   });
 
 })();
