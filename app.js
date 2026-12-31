@@ -1,103 +1,79 @@
+window.DreamIt = {
+  user: null,
 
-(function () {
-  const sb = () => window.dreamItSupabase;
+  async init() {
+    const { data, error } = await sb().auth.getSession();
+    if (error) throw error;
+    this.user = data.session?.user || null;
+    return this.user;
+  },
 
-  window.DreamIt = {
-
-    // Get the currently logged-in user
-    async user() {
-      const { data, error } = await sb().auth.getUser();
-
-      if (error) throw error;
-
-      return data.user;
-    },
-
-    // Require login before accessing a page
-    async requireUser() {
-      const user = await this.user();
-
-      if (!user) {
-        location.href = "auth.html";
-        return null;
-      }
-
-      return user;
-    },
-
-    // Retrieve the user's profile
-    async profile(userId) {
-      const { data, error } = await sb()
-        .from("profiles")
-        .select("id,email,role,credits,created_at")
-        .eq("id", userId)
-        .single();
-
-      if (error) throw error;
-
-      return data;
-    },
-
-    // Record signed-in page views
-    async logPage(page) {
-      try {
-        const { data, error } = await sb().auth.getSession();
-
-        if (error) throw error;
-        if (!data.session) return;
-
-        const { error: insertError } = await sb()
-          .from("activity_logs")
-          .insert({
-            user_id: data.session.user.id,
-            page: page,
-            event: "page_view"
-          });
-
-        if (insertError) {
-          console.error("Activity logging failed:", insertError);
-        }
-
-      } catch (error) {
-        console.error("Activity logging error:", error);
-      }
-    },
-
-    // Display messages on a page
-    message(id, msg, good = false) {
-      const el = document.getElementById(id);
-
-      if (el) {
-        el.textContent = msg;
-        el.style.color = good
-          ? "var(--good)"
-          : "var(--muted)";
-      }
-    },
-
-    // Escape text before displaying it as HTML
-    escape(value) {
-      return String(value ?? "").replace(
-        /[&<>"']/g,
-        character => ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;"
-        })[character]
-      );
+  async requireUser() {
+    const user = await this.init();
+    if (!user) {
+      window.location.href = "auth.html";
+      return null;
     }
+    return user;
+  },
 
-  };
+  async profile() {
+    const user = await this.requireUser();
+    if (!user) return null;
 
-  // Automatically record the current page
-  document.addEventListener("DOMContentLoaded", () => {
-    const page = document.body.dataset.page;
+    const { data, error } = await sb()
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
 
-    if (page) {
-      window.DreamIt.logPage(page);
+    if (error) throw error;
+    return data;
+  },
+
+  message(text, type = "info") {
+    const box = document.getElementById("message");
+    if (!box) return;
+    box.textContent = text;
+    box.dataset.type = type;
+  },
+
+  escape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[char]);
+  },
+
+  async logPage(page) {
+    try {
+      const { data, error } = await sb().auth.getSession();
+      if (error) throw error;
+      if (!data.session) return;
+
+      const { error: insertError } = await sb()
+        .from("activity_logs")
+        .insert({
+          user_id: data.session.user.id,
+          page: page,
+          event: "page_view"
+        });
+
+      if (insertError) {
+        console.error("Activity logging failed:", insertError);
+      }
+    } catch (error) {
+      console.error("Activity logging error:", error);
     }
-  });
+  }
+};
 
-})();
+document.addEventListener("DOMContentLoaded", () => {
+  const page = document.body.dataset.page;
+  if (page) {
+    window.DreamIt.logPage(page);
+  }
+});
