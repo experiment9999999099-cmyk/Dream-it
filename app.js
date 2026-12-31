@@ -1,6 +1,7 @@
 
 (function () {
   const sb = () => window.dreamItSupabase;
+
   window.DreamIt = {
 
     // Get the currently logged-in user
@@ -39,24 +40,22 @@
 
     // Record signed-in page views
     async logPage(page) {
-  try {
-    const { data, error } = await sb().auth.getSession();
-    if (error) throw error;
-    if (!data.session) return;
+      try {
+        const { data, error } = await sb().auth.getSession();
 
-    const { error: insertError } = await sb()
-      .from("activity_logs")
-      .insert({
-        user_id: data.session.user.id,
-        page: page,
-        event: "page_view"
-      });
+        if (error) throw error;
+        if (!data.session) return;
 
-    if (insertError) console.error(insertError);
-  } catch (error) {
-    console.error("Activity logging error:", error);
-  }
-},e.error("Activity logging failed:", insertError);
+        const { error: insertError } = await sb()
+          .from("activity_logs")
+          .insert({
+            user_id: data.session.user.id,
+            page: page,
+            event: "page_view"
+          });
+
+        if (insertError) {
+          console.error("Activity logging failed:", insertError);
         }
 
       } catch (error) {
