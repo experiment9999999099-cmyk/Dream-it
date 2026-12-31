@@ -1,0 +1,11 @@
+DREAM IT FINAL QUALITY-CONTROL PASS
+
+- Added secure credit ledger, atomic generation reservations, daily cap and failure refunds.
+- Added owner-only credit adjustments.
+- Added generation job history and secure Edge Function integration.
+- Improved dashboard usage error handling.
+- Matched image input validation to backend formats and 5 MB limit.
+- Restricted Edge Function browser origin to the Dream It GitHub Pages origin.
+- Improved provider output URL checks and refund failure reporting.
+- Preserved existing Supabase project configuration, user roles and non-null credit balances.
+- Real AI provider is not configured; generation remains disabled until a compatible provider is verified.
