@@ -333,7 +333,7 @@
       </div>
 
       <div class="section">
-        <a class="btn primary" href="supabase_setup.sql">
+        <a class="btn primary" href="dreamItClient_setup.sql">
           Next file: Database Setup →
         </a>
       </div>
@@ -350,7 +350,7 @@
 
     let verifiedOwner = false;
 
-    const supabase = window.dreamItSupabase;
+    const dreamItClient = window.dreamItdreamItClient;;
 
     const checking = document.getElementById("checking");
     const denied = document.getElementById("denied");
@@ -381,7 +381,7 @@ async function verifyOwner() {
   try {
     checking.textContent = "Checking login session...";
 
-    const { data, error } = await supabase.auth.getSession();
+    const { data, error } = await dreamItClient.auth.getSession();
 
     if (error) throw error;
 
@@ -395,7 +395,7 @@ async function verifyOwner() {
     checking.textContent = "Checking owner permissions...";
 
     const { data: profile, error: profileError } =
-      await supabase
+      await dreamItClient
         .from("profiles")
         .select("id, email, role")
         .eq("id", session.user.id)
@@ -435,7 +435,7 @@ async function verifyOwner() {
 
       try {
 
-        const { data, error } = await supabase
+        const { data, error } = await dreamItClient
           .from("profiles")
           .select("id, email, role, credits, created_at")
           .limit(500);
