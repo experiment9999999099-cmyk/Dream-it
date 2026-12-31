@@ -1,7 +1,7 @@
 
 (function () {
   const sb = () => window.dreamItSupabase;
-
+const sb = () => window.dreamItSupabase;
   window.DreamIt = {
 
     // Get the currently logged-in user
