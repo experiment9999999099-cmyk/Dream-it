@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dream It — Owner Control Center</title>
   <link rel="stylesheet" href="styles.css">
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
 
@@ -21,13 +20,13 @@
 
     .admin-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit,minmax(150px,1fr));
+      grid-template-columns: repeat(auto-fit,minmax(145px,1fr));
       gap: 14px;
       margin: 20px 0;
     }
 
     .admin-stat {
-      padding: 20px;
+      padding: 18px;
       border: 1px solid rgba(255,255,255,.15);
       border-radius: 14px;
       background: rgba(255,255,255,.06);
@@ -35,8 +34,9 @@
 
     .admin-stat strong {
       display: block;
-      font-size: 28px;
+      font-size: 27px;
       margin-top: 10px;
+      overflow-wrap: anywhere;
     }
 
     .admin-actions {
@@ -54,11 +54,12 @@
     .admin-table-wrap {
       overflow-x: auto;
       width: 100%;
+      margin-top: 12px;
     }
 
     .admin-table {
       width: 100%;
-      min-width: 500px;
+      min-width: 480px;
       border-collapse: collapse;
     }
 
@@ -77,17 +78,32 @@
       overflow-wrap: anywhere;
     }
 
-    .admin-error {
-      color: #ff8585;
-    }
-
-    .admin-success {
-      color: #70dba0;
-    }
+    .admin-error { color: #ff8585; }
+    .admin-success { color: #70dba0; }
 
     #ownerPanel,
     #accessDenied {
       display: none;
+    }
+
+    .analytics-note {
+      font-size: 13px;
+      opacity: .75;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 9px;
+      background: rgba(255,255,255,.12);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 7px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: #70dba0;
+      border-radius: 10px;
     }
   </style>
 </head>
@@ -109,9 +125,7 @@
 
     <div class="eyebrow">PRIVATE ADMINISTRATION</div>
     <h2>Owner Control Center</h2>
-    <p class="muted">
-      Manage and monitor your Dream It website.
-    </p>
+    <p class="muted">Manage and monitor your Dream It website.</p>
 
     <div id="status" class="admin-message">
       Initialising secure owner verification...
@@ -119,9 +133,7 @@
 
     <div id="accessDenied" class="admin-box">
       <h3>Access denied</h3>
-      <p>
-        This account does not have owner permissions.
-      </p>
+      <p>This account does not have owner permissions.</p>
       <a class="btn" href="dashboard.html">Return to Dashboard</a>
     </div>
 
@@ -136,52 +148,136 @@
           <button class="btn primary" id="refreshBtn">
             Refresh Statistics
           </button>
-          <button class="btn" id="logoutBtn">
-            Sign Out
-          </button>
+          <button class="btn" id="logoutBtn">Sign Out</button>
         </div>
       </section>
 
       <h3>Website Overview</h3>
 
       <div class="admin-grid">
-
         <div class="admin-stat">
           Registered users
           <strong id="totalUsers">—</strong>
         </div>
-
         <div class="admin-stat">
           Owner accounts
           <strong id="ownerCount">—</strong>
         </div>
-
         <div class="admin-stat">
           Other users
           <strong id="normalUsers">—</strong>
         </div>
-
         <div class="admin-stat">
           Display credits
           <strong id="totalCredits">—</strong>
         </div>
-
       </div>
 
       <p class="muted">
-        Statistics come from accessible Supabase database records.
         Display credits are not an enforced generation limit.
       </p>
 
+      <!-- ADVANCED ANALYTICS -->
+
+      <h3>Advanced Website Analytics</h3>
+
       <section class="admin-box">
-        <h3>User Management</h3>
-        <p class="muted">
-          View registered accounts, roles and display credits.
+        <h3>Traffic Overview</h3>
+
+        <div class="admin-grid">
+          <div class="admin-stat">
+            Visits today
+            <strong id="todayVisits">—</strong>
+          </div>
+          <div class="admin-stat">
+            Visits this month
+            <strong id="monthVisits">—</strong>
+          </div>
+          <div class="admin-stat">
+            Total recorded visits
+            <strong id="allVisits">—</strong>
+          </div>
+          <div class="admin-stat">
+            Active visitors recorded
+            <strong id="activeVisitors">—</strong>
+          </div>
+        </div>
+
+        <button class="btn" id="refreshAnalyticsBtn">
+          Refresh Analytics
+        </button>
+
+        <p id="analyticsStatus" class="muted">
+          Analytics have not been loaded.
         </p>
 
-        <button class="btn" id="loadUsersBtn">
-          Load Users
-        </button>
+        <p class="analytics-note">
+          Statistics are calculated from the latest 5,000 activity
+          records available to the owner. They are recorded page views,
+          not verified unique visitors or complete public traffic.
+        </p>
+      </section>
+
+      <section class="admin-box">
+        <h3>Most Visited Pages</h3>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Page</th>
+                <th>Visits</th>
+                <th>Share</th>
+              </tr>
+            </thead>
+            <tbody id="topPagesTable">
+              <tr><td colspan="3">Not loaded.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="admin-box">
+        <h3>Seven-Day Visit History</h3>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Visits</th>
+              </tr>
+            </thead>
+            <tbody id="dailyTable">
+              <tr><td colspan="2">Not loaded.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="admin-box">
+        <h3>User Activity Summary</h3>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Visits</th>
+                <th>Last visit</th>
+              </tr>
+            </thead>
+            <tbody id="userActivityTable">
+              <tr><td colspan="3">Not loaded.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- USER MANAGEMENT -->
+
+      <section class="admin-box">
+        <h3>User Management</h3>
+        <p class="muted">View registered accounts, roles and display credits.</p>
+
+        <button class="btn" id="loadUsersBtn">Load Users</button>
 
         <div class="admin-table-wrap">
           <table class="admin-table">
@@ -200,20 +296,18 @@
         </div>
 
         <p class="muted">
-          Privileged roles and credits cannot be changed from this
-          browser page. Use the Supabase SQL Editor for those changes.
+          Privileged roles and credits cannot be changed from this browser page.
+          Use the Supabase SQL Editor for those changes.
         </p>
       </section>
 
+      <!-- ACTIVITY HISTORY -->
+
       <section class="admin-box">
         <h3>Website Activity</h3>
-        <p class="muted">
-          Recent activity records actually stored by Dream It.
-        </p>
+        <p class="muted">Recent activity records actually stored by Dream It.</p>
 
-        <button class="btn" id="loadActivityBtn">
-          Load Activity
-        </button>
+        <button class="btn" id="loadActivityBtn">Load Activity</button>
 
         <div class="admin-table-wrap">
           <table class="admin-table">
@@ -237,6 +331,8 @@
         </p>
       </section>
 
+      <!-- STORAGE -->
+
       <section class="admin-box">
         <h3>Storage Information</h3>
         <p>Bucket: <strong>3d-models</strong></p>
@@ -246,6 +342,8 @@
         </p>
         <a class="btn" href="gallery.html">Open Gallery</a>
       </section>
+
+      <!-- SHORTCUTS -->
 
       <section class="admin-box">
         <h3>Website Shortcuts</h3>
@@ -284,6 +382,7 @@
 
   let client = null;
   let verifiedOwner = false;
+  let activityRecords = [];
 
   function showStatus(message, isError) {
     statusBox.textContent = message;
@@ -301,7 +400,6 @@
     if (window.supabase &&
         typeof window.supabase.createClient === "function" &&
         window.DREAM_IT_CONFIG) {
-
       return window.supabase.createClient(
         window.DREAM_IT_CONFIG.SUPABASE_URL.trim(),
         window.DREAM_IT_CONFIG.SUPABASE_PUBLISHABLE_KEY.trim(),
@@ -317,7 +415,7 @@
     }
 
     throw new Error(
-      "Supabase could not initialise. Check config.js and the Supabase CDN."
+      "Supabase could not initialise. Check config.js."
     );
   }
 
@@ -330,9 +428,14 @@
   function formatDate(value) {
     if (!value) return "—";
     const date = new Date(value);
+
     return Number.isNaN(date.getTime())
       ? "—"
       : date.toLocaleString();
+  }
+
+  function setMessage(id, message) {
+    document.getElementById(id).textContent = message;
   }
 
   async function verifyOwner() {
@@ -340,8 +443,6 @@
       showStatus("Checking Supabase connection...", false);
 
       client = getClient();
-
-      showStatus("Checking login session...", false);
 
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
@@ -352,8 +453,6 @@
         window.location.replace("auth.html");
         return;
       }
-
-      showStatus("Checking owner permissions...", false);
 
       const { data: profile, error: profileError } =
         await client
@@ -379,11 +478,11 @@
       ownerPanel.style.display = "block";
 
       await loadStatistics();
+      await loadAnalytics();
 
     } catch (error) {
       showStatus(
-        "Owner verification failed: " +
-        (error.message || String(error)),
+        "Owner verification failed: " + error.message,
         true
       );
     }
@@ -391,8 +490,6 @@
 
   async function loadStatistics() {
     if (!verifiedOwner) return;
-
-    showStatus("Loading website statistics...", false);
 
     try {
       const { data, error } = await client
@@ -412,20 +509,20 @@
 
       document.getElementById("totalUsers").textContent =
         users.length;
+
       document.getElementById("ownerCount").textContent =
         owners.length;
+
       document.getElementById("normalUsers").textContent =
         normal.length;
+
       document.getElementById("totalCredits").textContent =
         credits;
 
       showStatus("Statistics updated successfully.", false);
 
     } catch (error) {
-      showStatus(
-        "Statistics error: " + error.message,
-        true
-      );
+      showStatus("Statistics error: " + error.message, true);
     }
   }
 
@@ -470,6 +567,200 @@
     }
   }
 
+  async function fetchActivity() {
+    const { data, error } = await client
+      .from("activity_logs")
+      .select("event,page,user_id,created_at")
+      .order("created_at", { ascending: false })
+      .limit(5000);
+
+    if (error) throw error;
+
+    return data || [];
+  }
+
+  function loadTrafficCards(records) {
+    const now = new Date();
+
+    const today = now.toLocaleDateString();
+
+    const month = now.getMonth();
+    const year = now.getFullYear();
+
+    const todayCount = records.filter(item => {
+      return new Date(item.created_at).toLocaleDateString() === today;
+    }).length;
+
+    const monthCount = records.filter(item => {
+      const date = new Date(item.created_at);
+      return date.getMonth() === month &&
+        date.getFullYear() === year;
+    }).length;
+
+    const visitors = new Set(
+      records.map(item => item.user_id).filter(Boolean)
+    );
+
+    document.getElementById("todayVisits").textContent =
+      todayCount;
+
+    document.getElementById("monthVisits").textContent =
+      monthCount;
+
+    document.getElementById("allVisits").textContent =
+      records.length;
+
+    document.getElementById("activeVisitors").textContent =
+      visitors.size;
+  }
+
+  function loadTopPages(records) {
+    const counts = {};
+
+    records.forEach(item => {
+      const page = item.page || "Unknown";
+      counts[page] = (counts[page] || 0) + 1;
+    });
+
+    const sorted = Object.entries(counts)
+      .sort((a, b) => b[1] - a[1]);
+
+    const tbody = document.getElementById("topPagesTable");
+    tbody.replaceChildren();
+
+    if (!sorted.length) {
+      const row = tbody.insertRow();
+      const cell = row.insertCell();
+      cell.colSpan = 3;
+      cell.textContent = "No page visits recorded.";
+      return;
+    }
+
+    sorted.forEach(([page, count]) => {
+      const row = tbody.insertRow();
+      const share = records.length
+        ? Math.round(count / records.length * 100)
+        : 0;
+
+      addCell(row, page);
+      addCell(row, count);
+      addCell(row, share + "%");
+    });
+  }
+
+  function loadDailyHistory(records) {
+    const tbody = document.getElementById("dailyTable");
+    tbody.replaceChildren();
+
+    const counts = {};
+    const now = new Date();
+
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(now);
+      date.setHours(0, 0, 0, 0);
+      date.setDate(date.getDate() - i);
+
+      const key = date.toLocaleDateString();
+      counts[key] = 0;
+    }
+
+    records.forEach(item => {
+      const key = new Date(item.created_at).toLocaleDateString();
+
+      if (Object.prototype.hasOwnProperty.call(counts, key)) {
+        counts[key]++;
+      }
+    });
+
+    Object.entries(counts).forEach(([date, count]) => {
+      const row = tbody.insertRow();
+      addCell(row, date);
+      addCell(row, count);
+    });
+  }
+
+  async function loadUserActivity(records) {
+    const tbody = document.getElementById("userActivityTable");
+    tbody.replaceChildren();
+
+    const grouped = {};
+
+    records.forEach(item => {
+      if (!item.user_id) return;
+
+      if (!grouped[item.user_id]) {
+        grouped[item.user_id] = {
+          visits: 0,
+          lastVisit: item.created_at
+        };
+      }
+
+      grouped[item.user_id].visits++;
+    });
+
+    const ids = Object.keys(grouped);
+
+    if (!ids.length) {
+      const row = tbody.insertRow();
+      const cell = row.insertCell();
+      cell.colSpan = 3;
+      cell.textContent = "No user activity found.";
+      return;
+    }
+
+    const { data: profiles, error } = await client
+      .from("profiles")
+      .select("id,email")
+      .in("id", ids);
+
+    if (error) throw error;
+
+    const emailMap = {};
+    (profiles || []).forEach(profile => {
+      emailMap[profile.id] = profile.email;
+    });
+
+    ids.sort((a, b) =>
+      grouped[b].visits - grouped[a].visits
+    );
+
+    ids.forEach(id => {
+      const row = tbody.insertRow();
+
+      addCell(row, emailMap[id] || id);
+      addCell(row, grouped[id].visits);
+      addCell(row, formatDate(grouped[id].lastVisit));
+    });
+  }
+
+  async function loadAnalytics() {
+    if (!verifiedOwner) return;
+
+    setMessage("analyticsStatus", "Loading analytics...");
+
+    try {
+      const records = await fetchActivity();
+      activityRecords = records;
+
+      loadTrafficCards(records);
+      loadTopPages(records);
+      loadDailyHistory(records);
+      await loadUserActivity(records);
+
+      setMessage(
+        "analyticsStatus",
+        "Analytics updated successfully. " +
+        records.length + " records analysed."
+      );
+
+    } catch (error) {
+      setMessage(
+        "analyticsStatus",
+        "Analytics error: " + error.message
+      );
+    }
+  }
+
   async function loadActivity() {
     if (!verifiedOwner) return;
 
@@ -477,15 +768,9 @@
     tbody.replaceChildren();
 
     try {
-      const { data, error } = await client
-        .from("activity_logs")
-        .select("event,page,user_id,created_at")
-        .order("created_at", { ascending: false })
-        .limit(100);
+      const records = await fetchActivity();
 
-      if (error) throw error;
-
-      if (!data || data.length === 0) {
+      if (!records.length) {
         const row = tbody.insertRow();
         const cell = row.insertCell();
         cell.colSpan = 4;
@@ -493,8 +778,9 @@
         return;
       }
 
-      data.forEach(item => {
+      records.slice(0, 100).forEach(item => {
         const row = tbody.insertRow();
+
         addCell(row, item.event);
         addCell(row, item.page);
         addCell(row, item.user_id);
@@ -507,13 +793,18 @@
       const row = tbody.insertRow();
       const cell = row.insertCell();
       cell.colSpan = 4;
-      cell.textContent =
-        "Activity error: " + error.message;
+      cell.textContent = "Activity error: " + error.message;
     }
   }
 
   document.getElementById("refreshBtn")
-    .addEventListener("click", loadStatistics);
+    .addEventListener("click", async () => {
+      await loadStatistics();
+      await loadAnalytics();
+    });
+
+  document.getElementById("refreshAnalyticsBtn")
+    .addEventListener("click", loadAnalytics);
 
   document.getElementById("loadUsersBtn")
     .addEventListener("click", loadUsers);
@@ -540,6 +831,7 @@
     });
 
   verifyOwner();
+
 })();
 </script>
 
