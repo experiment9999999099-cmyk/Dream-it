@@ -39,22 +39,24 @@
 
     // Record signed-in page views
     async logPage(page) {
-      try {
-        const { data, error } = await sb().auth.getSession();
+  try {
+    const { data, error } = await sb().auth.getSession();
+    if (error) throw error;
+    if (!data.session) return;
 
-        if (error) throw error;
-        if (!data.session) return;
+    const { error: insertError } = await sb()
+      .from("activity_logs")
+      .insert({
+        user_id: data.session.user.id,
+        page: page,
+        event: "page_view"
+      });
 
-        const { error: insertError } = await sb()
-          .from("activity_logs")
-          .insert({
-            user_id: data.session.user.id,
-            page: page,
-            event: "page_view"
-          });
-
-        if (insertError) {
-          console.error("Activity logging failed:", insertError);
+    if (insertError) console.error(insertError);
+  } catch (error) {
+    console.error("Activity logging error:", error);
+  }
+},e.error("Activity logging failed:", insertError);
         }
 
       } catch (error) {
