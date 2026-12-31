@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dream It — Owner Control Center</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <style>
+    .admin-box{padding:20px;margin:20px 0;border:1px solid rgba(255,255,255,.15);border-radius:16px;background:rgba(255,255,255,.035)}
+    .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px;margin:20px 0}
+    .admin-stat{padding:18px;border:1px solid rgba(255,255,255,.15);border-radius:14px;background:rgba(255,255,255,.06)}
+    .admin-stat strong{display:block;font-size:27px;margin-top:10px;overflow-wrap:anywhere}
+    .admin-actions{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}
+    .admin-actions button{flex:1;min-width:130px}
+    .admin-table-wrap{overflow-x:auto;width:100%;margin-top:12px}
+    .admin-table{width:100%;min-width:480px;border-collapse:collapse}
+    .admin-table th,.admin-table td{text-align:left;padding:12px;border-bottom:1px solid rgba(255,255,255,.12);overflow-wrap:anywhere}
+    .admin-message{padding:12px;border-radius:10px;margin:15px 0;overflow-wrap:anywhere}
+    .admin-error{color:#ff8585}.admin-success{color:#70dba0}
+    #ownerPanel,#accessDenied{display:none}
+    .analytics-note{font-size:13px;opacity:.75}
+    .chart-list{display:grid;gap:12px;margin-top:16px}
+    .chart-row{display:grid;grid-template-columns:minmax(82px,110px) 1fr 34px;gap:10px;align-items:center;font-size:13px}
+    .bar-track{height:12px;background:rgba(255,255,255,.12);border-radius:20px;overflow:hidden}
+    .bar-fill{height:100%;background:#70dba0;border-radius:20px;min-width:0}
+    .chart-empty{opacity:.7;font-size:14px;padding:10px 0}
+    button:disabled{opacity:.6}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <h1>Dream It</h1>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="gallery.html">Gallery</a>
+      <a href="profile.html">Profile</a>
+    </nav>
+  </header>
+
+  <main class="section">
+    <div class="eyebrow">PRIVATE ADMINISTRATION</div>
+    <h2>Owner Control Center</h2>
+    <p class="muted">Manage and monitor your Dream It website.</p>
+    <div id="status" class="admin-message">Initialising secure owner verification...</div>
+
+    <div id="accessDenied" class="admin-box">
+      <h3>Access denied</h3>
+      <p>This account does not have owner permissions.</p>
+      <a class="btn" href="dashboard.html">Return to Dashboard</a>
+    </div>
+
+    <div id="ownerPanel">
+      <section class="admin-box">
+        <h3>Welcome, Website Owner</h3>
+        <p id="ownerEmail" class="muted"></p>
+        <p>Verified role: <strong>OWNER</strong></p>
+        <div class="admin-actions">
+          <button class="btn primary" id="refreshBtn">Refresh All Statistics</button>
+          <button class="btn" id="logoutBtn">Sign Out</button>
+        </div>
+      </section>
+
+      <h3>Website Overview</h3>
+      <div class="admin-grid">
+        <div class="admin-stat">Registered users<strong id="totalUsers">—</strong></div>
+        <div class="admin-stat">Owner accounts<strong id="ownerCount">—</strong></div>
+        <div class="admin-stat">Other users<strong id="normalUsers">—</strong></div>
+        <div class="admin-stat">Display credits<strong id="totalCredits">—</strong></div>
+      </div>
+      <p class="muted">Display credits are not an enforced generation limit.</p>
+
+      <h3>Advanced Website Analytics</h3>
+      <section class="admin-box">
+        <h3>Traffic Overview</h3>
+        <div class="admin-grid">
+          <div class="admin-stat">Visits today<strong id="todayVisits">—</strong></div>
+          <div class="admin-stat">Visits this month<strong id="monthVisits">—</strong></div>
+          <div class="admin-stat">Total recorded visits<strong id="allVisits">—</strong></div>
+          <div class="admin-stat">Active visitors recorded<strong id="activeVisitors">—</strong></div>
+        </div>
+        <button class="btn" id="refreshAnalyticsBtn">Refresh Analytics</button>
+        <p id="analyticsStatus" class="muted">Analytics have not been loaded.</p>
+        <p class="analytics-note">Statistics use the latest 5,000 activity records available to the owner. These are signed-in recorded page views, not verified unique visitors or complete public traffic.</p>
+      </section>
+
+      <section class="admin-box">
+        <h3>Most Visited Pages</h3>
+        <div class="admin-table-wrap"><table class="admin-table">
+          <thead><tr><th>Page</th><th>Visits</th><th>Share</th></tr></thead>
+          <tbody id="topPagesTable"><tr><td colspan="3">Not loaded.</td></tr></tbody>
+        </table></div>
+      </section>
+
+      <section class="admin-box">
+        <h3>Seven-Day Visit History</h3>
+        <div class="admin-table-wrap"><table class="admin-table">
+          <thead><tr><th>Date</th><th>Visits</th></tr></thead>
+          <tbody id="dailyTable"><tr><td colspan="2">Not loaded.</td></tr></tbody>
+        </table></div>
+        <h3>Traffic Trend</h3>
+        <div id="trafficChart" class="chart-list"><p class="chart-empty">Chart not loaded.</p></div>
+      </section>
+
+      <section class="admin-box">
+        <h3>User Activity Summary</h3>
+        <div class="admin-table-wrap"><table class="admin-table">
+          <thead><tr><th>User</th><th>Visits</th><th>Last visit</th></tr></thead>
+          <tbody id="userActivityTable"><tr><td colspan="3">Not loaded.</td></tr></tbody>
+        </table></div>
+      </section>
+
+      <section class="admin-box">
+        <h3>User Registration Growth</h3>
+        <div class="admin-grid">
+          <div class="admin-stat">Total registrations<strong id="regTotal">—</strong></div>
+          <div class="admin-stat">Registered this month<strong id="regMonth">—</strong></div>
+          <div class="admin-stat">Registered in 7 days<strong id="regWeek">—</strong></div>
+        </div>
+        <button class="btn" id="refreshRegistrations">Refresh Registration Trends</button>
+        <p id="regStatus" class="muted">Registration trends have not been loaded.</p>
+        <h3>Seven-Day Registration History</h3>
+        <div class="admin-table-wrap"><table class="admin-table">
+          <thead><tr><th>Date</th><th>New users</th></tr></thead>
+          <tbody id="regDailyTable"><tr><td colspan="2">Not loaded.</td></tr></tbody>
+        </table></div>
+        <h3>Registration Growth Chart</h3>
+        <div id="registrationChart" class="chart-list"><p class="chart-empty">Chart not loaded.</p></div>
+      </section>
+
+      <section class="admin-box">
+        <h3>User Management</h3>
+        <p class="muted">View registered accounts, roles and display credits.</p>
+        <button class="btn" id="loadUsersBtn">Load Users</button>
+        <div class="admin-table-wrap"><table class="admin-table">
+          <thead><tr><th>Email</th><th>Role</th><th>Credits</th><th>Joined</th></tr></thead>
+          <tbody id="usersTable"><tr><td colspan="4">Users not loaded.</td></tr></tbody>
+        </table></div>
+        <p class="muted">Privileged roles and credits cannot be changed from this browser page. Use the Supabase SQL Editor for those changes.</p>
+      </section>
+
+      <section class="admin-box">
+        <h3>Website Activity</h3>
+        <p class="muted">Recent activity records actually stored by Dream It.</p>
+        <button class="btn" id="loadActivityBtn">Load Activity</button>
+        <div class="admin-table-wrap"><table class="admin-table">
+          <thead><tr><th>Event</th><th>Page</th><th>User ID</th><th>Date</th></tr></thead>
+          <tbody id="activityTable"><tr><td colspan="4">Activity not loaded.</td></tr></tbody>
+        </table></div>
+        <p class="muted">This is not comprehensive public traffic analytics. It only displays records saved in activity_logs.</p>
+      </section>
+
+      <section class="admin-box">
+        <h3>Storage Information</h3>
+        <p>Bucket: <strong>3d-models</strong></p>
+        <p>Access: <strong>Private</strong></p>
+        <p class="muted">Users' files are protected by Supabase Storage policies.</p>
+        <a class="btn" href="gallery.html">Open Gallery</a>
+      </section>
+
+      <section class="admin-box">
+        <h3>Website Shortcuts</h3>
+        <div class="grid">
+          <a class="card" href="dashboard.html"><h3>Dashboard →</h3><p>User workspace.</p></a>
+          <a class="card" href="generate.html"><h3>Generator →</h3><p>Creation workspace.</p></a>
+          <a class="card" href="gallery.html"><h3>Gallery →</h3><p>Stored 3D models.</p></a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer"><p>© 2026 Dream It. Owner Control Center.</p></footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const statusBox = document.getElementById("status");
+  const ownerPanel = document.getElementById("ownerPanel");
+  const accessDenied = document.getElementById("accessDenied");
+  let client = null;
+  let verifiedOwner = false;
+
+  function showStatus(message, isError) {
+    statusBox.textContent = message;
+    statusBox.className = "admin-message " + (isError ? "admin-error" : "admin-success");
+    statusBox.style.display = "block";
+  }
+
+  function getClient() {
+    if (window.dreamItSupabase && window.dreamItSupabase.auth) return window.dreamItSupabase;
+    if (window.supabase && typeof window.supabase.createClient === "function" && window.DREAM_IT_CONFIG) {
+      return window.supabase.createClient(
+        window.DREAM_IT_CONFIG.SUPABASE_URL.trim(),
+        window.DREAM_IT_CONFIG.SUPABASE_PUBLISHABLE_KEY.trim(),
+        { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "dream-it-auth" } }
+      );
+    }
+    throw new Error("Supabase could not initialise. Check config.js.");
+  }
+
+  function addCell(row, value) {
+    const cell = document.createElement("td");
+    cell.textContent = value == null ? "—" : String(value);
+    row.appendChild(cell);
+  }
+
+  function formatDate(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+  }
+
+  function setMessage(id, message) {
+    document.getElementById(id).textContent = message;
+  }
+
+  function makeDateKeys(days) {
+    const keys = [];
+    const now = new Date();
+    for (let i = days - 1; i >= 0; i--) {
+      const date = new Date(now);
+      date.setHours(0, 0, 0, 0);
+      date.setDate(date.getDate() - i);
+      keys.push({ key: date.toLocaleDateString(), label: date.toLocaleDateString() });
+    }
+    return keys;
+  }
+
+  function renderBarChart(containerId, entries) {
+    const container = document.getElementById(containerId);
+    container.replaceChildren();
+    const max = Math.max(1, ...entries.map(item => item.value));
+    if (!entries.length) {
+      const p = document.createElement("p");
+      p.className = "chart-empty";
+      p.textContent = "No chart data available.";
+      container.appendChild(p);
+      return;
+    }
+    entries.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "chart-row";
+      const label = document.createElement("span");
+      label.textContent = item.label;
+      const track = document.createElement("div");
+      track.className = "bar-track";
+      const fill = document.createElement("div");
+      fill.className = "bar-fill";
+      fill.style.width = (item.value / max * 100) + "%";
+      track.appendChild(fill);
+      const value = document.createElement("strong");
+      value.textContent = String(item.value);
+      row.append(label, track, value);
+      container.appendChild(row);
+    });
+  }
+
+  async function verifyOwner() {
+    try {
+      showStatus("Checking Supabase connection...", false);
+      client = getClient();
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      const session = data.session;
+      if (!session) {
+        window.location.replace("auth.html");
+        return;
+      }
+
+      const { data: profile, error: profileError } = await client
+        .from("profiles").select("id,email,role").eq("id", session.user.id).maybeSingle();
+      if (profileError) throw profileError;
+
+      if (!profile || profile.role !== "owner") {
+        statusBox.style.display = "none";
+        accessDenied.style.display = "block";
+        return;
+      }
+
+      verifiedOwner = true;
+      document.getElementById("ownerEmail").textContent = session.user.email || profile.email || "Owner";
+      statusBox.style.display = "none";
+      ownerPanel.style.display = "block";
+
+      await loadAll();
+    } catch (error) {
+      showStatus("Owner verification failed: " + error.message, true);
+    }
+  }
+
+  async function loadStatistics() {
+    if (!verifiedOwner) return;
+    try {
+      const { data, error } = await client.from("profiles")
+        .select("id,email,role,credits,created_at").limit(500);
+      if (error) throw error;
+      const users = data || [];
+      const owners = users.filter(user => user.role === "owner");
+      const normal = users.filter(user => user.role !== "owner");
+      const credits = users.reduce((sum, user) => sum + (Number(user.credits) || 0), 0);
+      document.getElementById("totalUsers").textContent = users.length;
+      document.getElementById("ownerCount").textContent = owners.length;
+      document.getElementById("normalUsers").textContent = normal.length;
+      document.getElementById("totalCredits").textContent = credits;
+      showStatus("Statistics updated successfully.", false);
+    } catch (error) {
+      showStatus("Statistics error: " + error.message, true);
+    }
+  }
+
+  async function loadUsers() {
+    if (!verifiedOwner) return;
+    const tbody = document.getElementById("usersTable");
+    tbody.replaceChildren();
+    try {
+      const { data, error } = await client.from("profiles")
+        .select("email,role,credits,created_at")
+        .order("created_at", { ascending: false }).limit(500);
+      if (error) throw error;
+      if (!data || !data.length) {
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 4;
+        cell.textContent = "No users found.";
+        return;
+      }
+      data.forEach(user => {
+        const row = tbody.insertRow();
+        addCell(row, user.email);
+        addCell(row, user.role);
+        addCell(row, user.credits);
+        addCell(row, formatDate(user.created_at));
+      });
+    } catch (error) {
+      const row = tbody.insertRow();
+      const cell = row.insertCell();
+      cell.colSpan = 4;
+      cell.textContent = "Unable to load users: " + error.message;
+    }
+  }
+
+  async function fetchActivity() {
+    const { data, error } = await client.from("activity_logs")
+      .select("event,page,user_id,created_at")
+      .order("created_at", { ascending: false }).limit(5000);
+    if (error) throw error;
+    return data || [];
+  }
+
+  function loadTrafficCards(records) {
+    const now = new Date();
+    const today = now.toLocaleDateString();
+    const todayCount = records.filter(item => new Date(item.created_at).toLocaleDateString() === today).length;
+    const monthCount = records.filter(item => {
+      const date = new Date(item.created_at);
+      return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+    }).length;
+    const visitors = new Set(records.map(item => item.user_id).filter(Boolean));
+    document.getElementById("todayVisits").textContent = todayCount;
+    document.getElementById("monthVisits").textContent = monthCount;
+    document.getElementById("allVisits").textContent = records.length;
+    document.getElementById("activeVisitors").textContent = visitors.size;
+  }
+
+  function loadTopPages(records) {
+    const counts = {};
+    records.forEach(item => {
+      const page = item.page || "Unknown";
+      counts[page] = (counts[page] || 0) + 1;
+    });
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const tbody = document.getElementById("topPagesTable");
+    tbody.replaceChildren();
+    if (!sorted.length) {
+      const row = tbody.insertRow();
+      const cell = row.insertCell();
+      cell.colSpan = 3;
+      cell.textContent = "No page visits recorded.";
+      return;
+    }
+    sorted.forEach(([page, count]) => {
+      const row = tbody.insertRow();
+      addCell(row, page);
+      addCell(row, count);
+      addCell(row, Math.round(count / records.length * 100) + "%");
+    });
+  }
+
+  function loadDailyHistory(records) {
+    const tbody = document.getElementById("dailyTable");
+    tbody.replaceChildren();
+    const keys = makeDateKeys(7);
+    const counts = {};
+    keys.forEach(item => counts[item.key] = 0);
+    records.forEach(item => {
+      const key = new Date(item.created_at).toLocaleDateString();
+      if (Object.prototype.hasOwnProperty.call(counts, key)) counts[key]++;
+    });
+    keys.slice().reverse().forEach(item => {
+      const row = tbody.insertRow();
+      addCell(row, item.label);
+      addCell(row, counts[item.key]);
+    });
+    renderBarChart("trafficChart", keys.map(item => ({ label: item.label, value: counts[item.key] })));
+  }
+
+  async function loadUserActivity(records) {
+    const tbody = document.getElementById("userActivityTable");
+    tbody.replaceChildren();
+    const grouped = {};
+    records.forEach(item => {
+      if (!item.user_id) return;
+      if (!grouped[item.user_id]) grouped[item.user_id] = { visits: 0, lastVisit: item.created_at };
+      grouped[item.user_id].visits++;
+    });
+    const ids = Object.keys(grouped);
+    if (!ids.length) {
+      const row = tbody.insertRow();
+      const cell = row.insertCell();
+      cell.colSpan = 3;
+      cell.textContent = "No user activity found.";
+      return;
+    }
+    const { data: profiles, error } = await client.from("profiles").select("id,email").in("id", ids);
+    if (error) throw error;
+    const emailMap = {};
+    (profiles || []).forEach(profile => emailMap[profile.id] = profile.email);
+    ids.sort((a, b) => grouped[b].visits - grouped[a].visits);
+    ids.forEach(id => {
+      const row = tbody.insertRow();
+      addCell(row, emailMap[id] || id);
+      addCell(row, grouped[id].visits);
+      addCell(row, formatDate(grouped[id].lastVisit));
+    });
+  }
+
+  async function loadAnalytics() {
+    if (!verifiedOwner) return;
+    setMessage("analyticsStatus", "Loading analytics...");
+    try {
+      const records = await fetchActivity();
+      loadTrafficCards(records);
+      loadTopPages(records);
+      loadDailyHistory(records);
+      await loadUserActivity(records);
+      setMessage("analyticsStatus", "Analytics updated successfully. " + records.length + " records analysed.");
+    } catch (error) {
+      setMessage("analyticsStatus", "Analytics error: " + error.message);
+    }
+  }
+
+  async function loadRegistrationTrends() {
+    if (!verifiedOwner) return;
+    setMessage("regStatus", "Loading registrations...");
+    try {
+      const { data, error } = await client.from("profiles")
+        .select("created_at").order("created_at", { ascending: false }).limit(5000);
+      if (error) throw error;
+      const users = data || [];
+      const now = new Date();
+      const monthCount = users.filter(user => {
+        const date = new Date(user.created_at);
+        return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+      }).length;
+      const weekStart = new Date(now);
+      weekStart.setHours(0, 0, 0, 0);
+      weekStart.setDate(weekStart.getDate() - 6);
+      const weekCount = users.filter(user => new Date(user.created_at) >= weekStart).length;
+      document.getElementById("regTotal").textContent = users.length;
+      document.getElementById("regMonth").textContent = monthCount;
+      document.getElementById("regWeek").textContent = weekCount;
+
+      const keys = makeDateKeys(7);
+      const counts = {};
+      keys.forEach(item => counts[item.key] = 0);
+      users.forEach(user => {
+        const key = new Date(user.created_at).toLocaleDateString();
+        if (Object.prototype.hasOwnProperty.call(counts, key)) counts[key]++;
+      });
+      const tbody = document.getElementById("regDailyTable");
+      tbody.replaceChildren();
+      keys.slice().reverse().forEach(item => {
+        const row = tbody.insertRow();
+        addCell(row, item.label);
+        addCell(row, counts[item.key]);
+      });
+      renderBarChart("registrationChart", keys.map(item => ({ label: item.label, value: counts[item.key] })));
+      setMessage("regStatus", "Registration trends updated. " + users.length + " profiles analysed.");
+    } catch (error) {
+      setMessage("regStatus", "Registration error: " + error.message);
+      renderBarChart("registrationChart", []);
+    }
+  }
+
+  async function loadActivity() {
+    if (!verifiedOwner) return;
+    const tbody = document.getElementById("activityTable");
+    tbody.replaceChildren();
+    try {
+      const records = await fetchActivity();
+      if (!records.length) {
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 4;
+        cell.textContent = "No activity records found.";
+        return;
+      }
+      records.slice(0, 100).forEach(item => {
+        const row = tbody.insertRow();
+        addCell(row, item.event);
+        addCell(row, item.page);
+        addCell(row, item.user_id);
+        addCell(row, formatDate(item.created_at));
+      });
+      showStatus("Activity records loaded.", false);
+    } catch (error) {
+      const row = tbody.insertRow();
+      const cell = row.insertCell();
+      cell.colSpan = 4;
+      cell.textContent = "Activity error: " + error.message;
+    }
+  }
+
+  async function loadAll() {
+    await loadStatistics();
+    await Promise.all([loadAnalytics(), loadRegistrationTrends(), loadUsers(), loadActivity()]);
+  }
+
+  document.getElementById("refreshBtn").addEventListener("click", loadAll);
+  document.getElementById("refreshAnalyticsBtn").addEventListener("click", loadAnalytics);
+  document.getElementById("refreshRegistrations").addEventListener("click", loadRegistrationTrends);
+  document.getElementById("loadUsersBtn").addEventListener("click", loadUsers);
+  document.getElementById("loadActivityBtn").addEventListener("click", loadActivity);
+
+  document.getElementById("logoutBtn").addEventListener("click", async function () {
+    this.disabled = true;
+    this.textContent = "Signing out...";
+    try {
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
+      window.location.replace("auth.html");
+    } catch (error) {
+      showStatus("Sign out error: " + error.message, true);
+      this.disabled = false;
+      this.textContent = "Sign Out";
+    }
+  });
+
+  verifyOwner();
+})();
+</script>
+</body>
+</html>
