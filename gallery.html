@@ -268,13 +268,19 @@
           card.dataset.storagePath = path;
 
           const safeName = escapeHTML(file.name);
+          const createdLabel = file.created_at
+            ? new Date(file.created_at).toLocaleString()
+            : "Date unavailable";
+          const safeCreatedLabel = escapeHTML(createdLabel);
 
           if (signedError) {
             card.innerHTML = `
               <h3 class="model-name">${safeName}</h3>
+              <p class="small-note">Created: ${safeCreatedLabel}</p>
               <p class="small-note">Preview unavailable.</p>
               <div class="model-actions">
-                <button class="btn rename-model" type="button">Rename</button>
+                <button class="btn delete-model" type="button" data-file="${safeName}">Delete</button>
+                <button class="btn rename-model" type="button">Rename project</button>
               </div>
             `;
           } else {
@@ -291,6 +297,7 @@
                 </model-viewer>
               </div>
               <h3 class="model-name">${safeName}</h3>
+              <p class="small-note">Created: ${safeCreatedLabel}</p>
               <div class="model-actions">
                 <a class="btn primary" href="viewer.html?model=${encodeURIComponent(path)}">Open Viewer</a>
                 <a class="btn" href="${safeUrl}" download="${safeName}">Download</a>
