@@ -121,6 +121,18 @@
 
       <div class="viewer-input">
 
+        <h3>Viewer appearance</h3>
+        <label for="exposureControl">Model brightness</label>
+        <input id="exposureControl" type="range" min="0.5" max="2" step="0.1" value="1">
+        <label for="viewerBackdrop">Viewer background</label>
+        <select id="viewerBackdrop">
+          <option value="midnight">Midnight</option>
+          <option value="violet">Violet glow</option>
+          <option value="ocean">Ocean glow</option>
+        </select>
+      </div>
+
+      <div class="viewer-input">
         <h3>Load a model from your phone</h3>
 
         <p class="viewer-note">
@@ -190,6 +202,17 @@
     const statusBox = document.getElementById("viewerStatus");
 
     let localObjectUrl = null;
+    document.getElementById("exposureControl").addEventListener("input", function () {
+      viewer.exposure = Number(this.value);
+    });
+    document.getElementById("viewerBackdrop").addEventListener("change", function () {
+      const backgrounds = {
+        midnight: "radial-gradient(circle, #26354d, #101827)",
+        violet: "radial-gradient(circle, #554080, #101020)",
+        ocean: "radial-gradient(circle, #20506a, #071521)"
+      };
+      viewer.style.background = backgrounds[this.value] || backgrounds.midnight;
+    });
 
     function showStatus(message) {
       statusBox.textContent = message;
