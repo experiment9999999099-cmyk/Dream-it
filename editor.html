@@ -127,7 +127,7 @@ const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(5,8,5);scene
 const fill=new THREE.DirectionalLight(0x7b8dff,1.1);fill.position.set(-5,3,-4);scene.add(fill);
 const grid=new THREE.GridHelper(20,40,0x66739d,0x303b59);grid.position.y=-.015;scene.add(grid);
 const root=new THREE.Group();root.name='Dream It Scene';scene.add(root);
-const transform=new TransformControls(camera,renderer.domElement);scene.add(transform.getHelper());transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
+const transform=new TransformControls(camera,renderer.domElement);scene.add(transform);transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 let selected=null,loadedRoot=null,objectSerial=0,sourceUrl=null,turntableOn=false,recorder=null,recordedChunks=[],inspectionMode='pbr',materialCache=new Map();
 const clayMaterial=new THREE.MeshStandardMaterial({color:0xb9bec9,roughness:.82,metalness:0});
