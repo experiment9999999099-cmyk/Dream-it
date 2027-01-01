@@ -4,6 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080b16"><title>Dream It — 3D Editor</title>
 <link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
 <style>
 :root{--ed-line:rgba(165,180,230,.16);--ed-panel:rgba(17,24,43,.94);--ed-muted:#91a0bd}
 body.editor-page{background:#080b16;min-height:100vh}
@@ -35,6 +37,7 @@ body.editor-page{background:#080b16;min-height:100vh}
 <body class="editor-page">
 <div class="editor-shell">
 <header class="ed-top"><a class="ed-brand" href="index.html">DREAM<span>IT</span> / STUDIO</a><a class="ed-btn" href="production.html">Production Lab ↗</a><div class="ed-actions">
+<a class="ed-btn" href="dashboard.html">Dashboard</a><button class="ed-btn primary" id="saveProject">Save Project</button>
 <button class="ed-btn" id="undoAction" disabled>↶ Undo</button><button class="ed-btn" id="redoAction" disabled>↷ Redo</button><button class="ed-btn" id="openFile">Import GLB / GLTF</button><input id="fileInput" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden>
 <button class="ed-btn" id="resetScene">Reset</button><button class="ed-btn" id="exportObj">Export OBJ</button><button class="ed-btn" id="exportStl">Export STL</button><button class="ed-btn primary" id="exportModel">Export GLB ↓</button>
 </div></header>
@@ -186,6 +189,72 @@ $('fileInput').addEventListener('change',async e=>{const file=e.target.files[0];
 stage.addEventListener('dragover',e=>{e.preventDefault();$('dropOverlay').classList.remove('hidden')});
 stage.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(!f)return;const dt=new DataTransfer();dt.items.add(f);$('fileInput').files=dt.files;$('fileInput').dispatchEvent(new Event('change'))});
 $('exportModel').addEventListener('click',async()=>{if(!root.children.length){status('Add or import a model before exporting.');return}restoreInspection();$('viewportMode').value='pbr';inspectionMode='pbr';status('Preparing GLB export…');try{const exporter=new GLTFExporter();const result=await exporter.parseAsync(root,{binary:true,onlyVisible:true,trs:false});const blob=new Blob([result],{type:'model/gltf-binary'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='dream-it-edited-model.glb';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status('Export complete. Your edited GLB has been downloaded.')}catch(err){console.error(err);status('Export failed for this model. Try removing unsupported materials or objects and export again.')}});
+
+// Private cloud project saving/loading. Scene data is stored in the user's own bucket folder.
+let activeProjectId = new URLSearchParams(location.search).get('project');
+let activeProjectName = 'Untitled Project';
+const projectStorage = window.dreamItSupabase.storage.from('3d-projects');
+async function projectUser(){
+  const {data,error}=await window.dreamItSupabase.auth.getUser();
+  if(error) throw error;
+  if(!data.user) throw new Error('Please sign in before saving or opening cloud projects.');
+  return data.user;
+}
+function projectSceneDocument(){
+  return {format:'dream-it-project',version:1,scene:root.toJSON()};
+}
+async function saveCloudProject(){
+  const button=$('saveProject');
+  const original=button.textContent;
+  button.disabled=true;button.textContent='Saving…';
+  try{
+    const user=await projectUser();
+    let name=activeProjectName;
+    if(!activeProjectId){
+      name=prompt('Name your project:','My 3D Project');
+      if(name===null)return;
+    }
+    name=String(name||'').trim();
+    if(!name||name.length>80)throw new Error('Project name must be between 1 and 80 characters.');
+    const document=projectSceneDocument();
+    const blob=new Blob([JSON.stringify(document)],{type:'application/json'});
+    if(blob.size>24*1024*1024)throw new Error('This project is too large to save. Reduce its size and try again.');
+    const id=activeProjectId||crypto.randomUUID();
+    const path=user.id+'/'+id+'.json';
+    const {error:uploadError}=await projectStorage.upload(path,blob,{contentType:'application/json',cacheControl:'3600',upsert:true});
+    if(uploadError)throw uploadError;
+    if(activeProjectId){
+      const {error:updateError}=await window.dreamItSupabase.from('projects').update({name,storage_path:path,scene_version:1,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',user.id);
+      if(updateError)throw updateError;
+    }else{
+      const {error:insertError}=await window.dreamItSupabase.from('projects').insert({id,user_id:user.id,name,storage_path:path,scene_version:1});
+      if(insertError){await projectStorage.remove([path]);throw insertError;}
+    }
+    activeProjectId=id;activeProjectName=name;
+    history.replaceState(null,'','editor.html?project='+encodeURIComponent(id));
+    status('Project "'+name+'" saved privately to your Dream It account.');
+  }catch(error){status('Could not save project: '+(error.message||error));}
+  finally{button.disabled=false;button.textContent=original;}
+}
+async function loadCloudProject(){
+  if(!activeProjectId)return;
+  try{
+    const user=await projectUser();
+    const {data:record,error:recordError}=await window.dreamItSupabase.from('projects').select('id,name,storage_path').eq('id',activeProjectId).eq('user_id',user.id).single();
+    if(recordError)throw recordError;
+    const {data:file,error:fileError}=await projectStorage.download(record.storage_path);
+    if(fileError)throw fileError;
+    const document=JSON.parse(await file.text());
+    if(document.format!=='dream-it-project'||!document.scene)throw new Error('This saved project has an unsupported or damaged format.');
+    const restored=new THREE.ObjectLoader().parse(document.scene);
+    transform.detach();root.clear();root.add(restored);choose(null);count();frame(root);
+    activeProjectName=record.name;
+    status('Project "'+record.name+'" opened successfully.');
+  }catch(error){status('Could not open saved project: '+(error.message||error));}
+}
+$('saveProject').addEventListener('click',saveCloudProject);
+loadCloudProject();
+
 // Cap render work on mobile while keeping desktop rendering smooth.
 let lastFrameTime=0;
 function animate(now=0){requestAnimationFrame(animate);const frameInterval=isMobileDevice?1000/30:1000/60;if(now-lastFrameTime<frameInterval)return;lastFrameTime=now;if(turntableOn)root.rotation.y+=.008;orbit.update();renderer.render(scene,camera)}animate();
