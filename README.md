@@ -4,11 +4,11 @@ Dream It is a browser-based 3D workspace built with HTML, CSS, JavaScript, Three
 
 ## Website features
 - Email/password account signup, login and password recovery through Supabase Auth.
-- Private model storage and a personal GLB gallery.
+- Private model storage and a personal GLB gallery with upload, search, sorting, rename, download and delete controls.
 - Browser-based GLB viewing.
 - A browser-based Three.js editor with primitive creation, transforms, undo/redo, import and export.
-- Private cloud project saving and reopening.
-- Explore and Help pages.
+- Private cloud project saving and reopening, with Dashboard rename, duplicate and delete controls.
+- Explore, Help, Privacy Policy and Terms pages.
 - A text/image 3D generation interface with server-side credit and daily-attempt controls.
 
 ## AI generation provider
@@ -20,7 +20,7 @@ The deployed Supabase Edge Function `dream-it-generate` is configured to use thr
 - The function is configured with a daily limit of two generation attempts per user.
 - The function validates GLB output and stores completed models in the private `3d-models` bucket.
 
-**Important:** The provider integration has been configured in the backend, but a real generation request has not been made. Therefore successful end-to-end generation is not yet confirmed. Do not advertise generation as verified until the provider confirms successful jobs and GLB delivery. No paid/x402 route is intended to be used.
+**Important:** The provider integration has been configured in the backend, but a real generation request has not been made. Therefore successful end-to-end generation is not yet confirmed. The Help Centre and Production Lab must describe this accurately; do not advertise generation as verified until a provider job completes and a GLB is delivered. No paid/x402 route is intended to be used.
 
 Keep the `THREE_WS_API_KEY` secret only in Supabase Edge Function Secrets. Never place provider keys, Supabase service-role keys, access tokens, or signed private-storage URLs in frontend code or this repository.
 
