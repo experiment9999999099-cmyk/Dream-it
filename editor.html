@@ -88,6 +88,22 @@ body.editor-page{background:#080b16;min-height:100vh}
 <p class="ed-hint" style="margin:14px 2px">Your imported model is edited locally in this browser. Export downloads a new GLB to your device; it does not overwrite your original gallery file.</p>
 <footer style="padding:20px 0;color:#73819d;font-size:11px">© 2027 Dream It · Manual 3D Studio · Built for creators</footer>
 </div>
+<script id="editorRuntimeGuard">
+(function(){
+  function showEditorError(message){
+    var status=document.getElementById('editorStatus');
+    if(status) status.textContent='Editor error: '+message+' Please reload the page. If it continues, send this message to support.';
+  }
+  window.addEventListener('error',function(event){
+    var message=event.message || (event.target && event.target.src ? 'Could not load a required 3D module: '+event.target.src : 'A script failed to load.');
+    showEditorError(message);
+  },true);
+  window.addEventListener('unhandledrejection',function(event){
+    var reason=event.reason;
+    showEditorError(reason && reason.message ? reason.message : String(reason || 'An asynchronous operation failed.'));
+  });
+})();
+</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -116,13 +132,13 @@ const clayMaterial=new THREE.MeshStandardMaterial({color:0xb9bec9,roughness:.82,
 const normalMaterial=new THREE.MeshNormalMaterial();
 const uvCanvas=document.createElement('canvas');uvCanvas.width=256;uvCanvas.height=256;const uvctx=uvCanvas.getContext('2d');uvctx.fillStyle='#eee';uvctx.fillRect(0,0,256,256);for(let y=0;y<8;y++)for(let x=0;x<8;x++){uvctx.fillStyle=(x+y)%2?'#252a3a':'#ffffff';uvctx.fillRect(x*32,y*32,32,32)}const uvTexture=new THREE.CanvasTexture(uvCanvas);uvTexture.colorSpace=THREE.SRGBColorSpace;const uvMaterial=new THREE.MeshStandardMaterial({map:uvTexture,roughness:1});
 const $=id=>document.getElementById(id),status=msg=>$('editorStatus').textContent=msg;
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-new ResizeObserver(resize).observe(stage);resize();
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+if('ResizeObserver' in window){new ResizeObserver(resize).observe(stage)}else{window.addEventListener('resize',resize)}resize();
 function count(){let n=0;root.traverse(o=>{if(o.isMesh)n++});$('objectCount').textContent=n+' MESHES';$('dropOverlay').classList.toggle('hidden',n>0)}
 function choose(obj){selected=obj||null;transform.detach();if(selected){transform.attach(selected);$('selectedName').textContent=selected.name||'Selected object';$('objectInfo').textContent=(selected.name||selected.type)+' · '+selected.type;$('px').value=selected.position.x;$('py').value=selected.position.y;$('pz').value=selected.position.z;$('uniformScale').value=selected.scale.x;const m=firstMaterial(selected);if(m){$('matColor').value='#'+m.color.getHexString();$('metalness').value=m.metalness??0;$('roughness').value=m.roughness??1;$('wireToggle').checked=!!m.wireframe}}else{$('selectedName').textContent='No object selected';$('objectInfo').textContent='Nothing selected. Tap an object in the viewport or create a shape.'}syncOutputs()}
 function firstMaterial(obj){let found=null;obj?.traverse?.(o=>{if(!found&&o.isMesh)found=Array.isArray(o.material)?o.material[0]:o.material});return found}
 function syncOutputs(){['px','py','pz'].forEach(k=>$(k+'Out').textContent=Number($(k).value).toFixed(2));$('scaleOut').textContent=Number($('uniformScale').value).toFixed(2);$('metalOut').textContent=Number($('metalness').value).toFixed(2);$('roughOut').textContent=Number($('roughness').value).toFixed(2);$('lightOut').textContent=Number($('lightPower').value).toFixed(1)}
-function addPrimitive(kind){let geometry,material=new THREE.MeshStandardMaterial({color:$('matColor').value,metalness:Number($('metalness').value),roughness:Number($('roughness').value)});if(kind==='box')geometry=new THREE.BoxGeometry(1,1,1);if(kind==='sphere')geometry=new THREE.SphereGeometry(.65,40,28);if(kind==='cylinder')geometry=new THREE.CylinderGeometry(.55,.55,1.2,40);if(kind==='torus')geometry=new THREE.TorusKnotGeometry(.48,.16,120,16);const mesh=new THREE.Mesh(geometry,material);mesh.name=kind[0].toUpperCase()+kind.slice(1)+' '+(++objectSerial);mesh.position.set((Math.random()-.5)*1.5,.8,(Math.random()-.5)*1.5);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);choose(mesh);count();status(mesh.name+' added. Use the gizmo or inspector to edit it.')}
+function addPrimitive(kind){try{let geometry,material=new THREE.MeshStandardMaterial({color:$('matColor').value,metalness:Number($('metalness').value),roughness:Number($('roughness').value)});if(kind==='box')geometry=new THREE.BoxGeometry(1,1,1);if(kind==='sphere')geometry=new THREE.SphereGeometry(.65,40,28);if(kind==='cylinder')geometry=new THREE.CylinderGeometry(.55,.55,1.2,40);if(kind==='torus')geometry=new THREE.TorusKnotGeometry(.48,.16,120,16);if(!geometry)throw new Error('Unknown shape: '+kind);const mesh=new THREE.Mesh(geometry,material);mesh.name=kind[0].toUpperCase()+kind.slice(1)+' '+(++objectSerial);mesh.position.set((Math.random()-.5)*1.5,.8,(Math.random()-.5)*1.5);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);choose(mesh);count();status(mesh.name+' added. Use the gizmo or inspector to edit it.')}catch(error){console.error('Dream It add shape failed:',error);status('Could not add shape: '+(error.message||error))}}
 document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addPrimitive(b.dataset.add)));
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{transform.setMode(b.dataset.mode);document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));status('Transform mode: '+b.dataset.mode)}));
 canvas.addEventListener('pointerdown',e=>{if(transform.dragging)return;const r=canvas.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(root.children,true);if(hits.length){let o=hits[0].object;while(o.parent&&o.parent!==root)o=o.parent;choose(o)}else choose(null)});
