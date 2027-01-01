@@ -117,11 +117,11 @@
       </p>
 
       <div class="notice">
-        <strong>Backend connection: Ready</strong>
+        <strong>Provider: three.ws Free Forge</strong>
         <p>
-          Your secure Dream It function is connected. AI generation will remain
-          unavailable until a compatible provider is configured. No credits are
-          charged while the provider is missing.
+          Text and image generation use the free Draft lane. Dream It credits
+          and the daily generation limit still apply. Paid generation endpoints
+          and paid provider engines are not used.
         </p>
       </div>
 
@@ -168,12 +168,12 @@
 
         <textarea
           id="textPrompt"
-          maxlength="1500"
+          maxlength="1000"
           placeholder="Example: A futuristic sports car with glowing blue lights, detailed wheels and realistic metallic body...">
         </textarea>
 
         <p class="muted">
-          <span id="textCount">0</span> / 1500 characters
+          <span id="textCount">0</span> / 1000 characters
         </p>
 
         <label for="textStyle">Model style</label>
@@ -185,13 +185,6 @@
           <option value="sculpture">Sculpture</option>
           <option value="sci-fi">Sci-Fi</option>
           <option value="fantasy">Fantasy</option>
-        </select>
-
-        <label for="textQuality">Quality preference</label>
-
-        <select id="textQuality">
-          <option value="standard">Standard</option>
-          <option value="high">High</option>
         </select>
 
         <button
@@ -238,13 +231,6 @@
           maxlength="1000"
           placeholder="Describe details you want in the 3D model...">
         </textarea>
-
-        <label for="imageQuality">Quality preference</label>
-
-        <select id="imageQuality">
-          <option value="standard">Standard</option>
-          <option value="high">High</option>
-        </select>
 
         <button
           class="btn primary"
@@ -450,7 +436,7 @@
       button.disabled = true; const original = button.textContent; button.textContent = "Submitting securely...";
       showMessage("Checking your credits and daily allowance...");
       try {
-        const payload = { mode, prompt, style: mode === "text" ? document.getElementById("textStyle").value : "image-guided", quality: mode === "text" ? document.getElementById("textQuality").value : document.getElementById("imageQuality").value };
+        const payload = { mode, prompt, style: mode === "text" ? document.getElementById("textStyle").value : "image-guided" };
         if (file) { payload.imageBase64 = await fileToBase64(file); payload.imageMimeType = file.type; }
         const { data, error } = await dreamItSupabase.functions.invoke("dream-it-generate", { body: payload });
         if (error) throw error;
