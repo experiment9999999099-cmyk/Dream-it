@@ -67,7 +67,7 @@
           <input
             id="password"
             type="password"
-            autocomplete="current-password"
+            autocomplete="current-password" minlength="8"
             placeholder="Enter your password"
             required
           >
@@ -101,7 +101,7 @@
 
 
       <button
-        id="logout"
+        id="logout" hidden
         class="secondary"
         style="width:100%"
       >
@@ -111,7 +111,7 @@
 
       <p class="small">
         By creating an account, you agree to use
-        Dream It responsibly.
+        Dream It responsibly. Read our <a href="terms.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a>.
       </p>
 
     </main>
@@ -253,9 +253,9 @@
             );
           }
 
-          if (password.length < 6) {
+          if (password.length < 8) {
             throw new Error(
-              "Password must contain at least 6 characters."
+              "Password must contain at least 8 characters."
             );
           }
 
@@ -276,7 +276,7 @@
 
           if (error) throw error;
 
-          if (data.session) {
+          if (data.session) { document.getElementById("logout").hidden = false;
 
             DreamIt.message(
               "msg",
