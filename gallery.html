@@ -258,6 +258,9 @@
           card.className = "model-card";
           card.dataset.name = file.name.toLowerCase();
           card.dataset.created = file.created_at || "";
+          // Keep the real storage path out of HTML-escaped display text so
+          // filenames containing quotes or ampersands still delete correctly.
+          card.dataset.storagePath = path;
 
           const safeName = escapeHTML(file.name);
 
@@ -300,6 +303,12 @@
         button.addEventListener("click", async function () {
 
           const fileName = button.dataset.file;
+          const storagePath = button.closest(".model-card")?.dataset.storagePath;
+
+          if (!storagePath) {
+            showMessage("Could not identify this model's storage path. Refresh the gallery and try again.");
+            return;
+          }
 
           if (!confirm("Permanently delete " + fileName + "?")) {
             return;
@@ -310,9 +319,7 @@
 
           try {
 
-            const { error } = await bucket.remove([
-              currentUser.id + "/" + fileName
-            ]);
+            const { error } = await bucket.remove([storagePath]);
 
             if (error) throw error;
 
