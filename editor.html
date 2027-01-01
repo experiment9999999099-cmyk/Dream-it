@@ -220,12 +220,17 @@ async function saveCloudProject(){
     const blob=new Blob([JSON.stringify(document)],{type:'application/json'});
     if(blob.size>24*1024*1024)throw new Error('This project is too large to save. Reduce its size and try again.');
     const id=activeProjectId||crypto.randomUUID();
-    const path=user.id+'/'+id+'.json';
+    let path=user.id+'/'+id+'.json';
+    if(activeProjectId){
+      const {data:existing,error:lookupError}=await window.dreamItSupabase.from('projects').select('id,storage_path').eq('id',id).eq('user_id',user.id).single();
+      if(lookupError)throw new Error('This project is unavailable in your account. Return to the Dashboard and open one of your saved projects.');
+      path=existing.storage_path;
+    }
     const {error:uploadError}=await projectStorage.upload(path,blob,{contentType:'application/json',cacheControl:'3600',upsert:true});
     if(uploadError)throw uploadError;
     if(activeProjectId){
-      const {error:updateError}=await window.dreamItSupabase.from('projects').update({name,storage_path:path,scene_version:1,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',user.id);
-      if(updateError)throw updateError;
+      const {data:updated,error:updateError}=await window.dreamItSupabase.from('projects').update({name,scene_version:1,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',user.id).select('id').single();
+      if(updateError||!updated)throw updateError||new Error('Project record was not updated.');
     }else{
       const {error:insertError}=await window.dreamItSupabase.from('projects').insert({id,user_id:user.id,name,storage_path:path,scene_version:1});
       if(insertError){await projectStorage.remove([path]);throw insertError;}
