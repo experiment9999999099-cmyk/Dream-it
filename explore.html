@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090b14"><meta name="description" content="Explore the Dream It 3D workspace, learn the basics and find the right tool for your next model.">
+<title>Dream It — Explore</title><link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js"></script>
+<style>
+.explore-tools{display:grid;grid-template-columns:1fr auto;gap:12px;margin:22px 0}.explore-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.explore-card{display:flex;flex-direction:column;min-height:220px}.explore-icon{font-size:30px;margin-bottom:14px}.explore-card p{flex:1}.tag{display:inline-flex;width:max-content;padding:5px 9px;border:1px solid var(--line);border-radius:99px;color:var(--cyan);font-size:11px;margin-bottom:12px}@media(max-width:760px){.explore-grid,.explore-tools{grid-template-columns:1fr}}
+</style></head>
+<body data-page="explore"><div class="wrap">
+<header class="nav"><a class="brand" href="index.html">DREAM<span>IT</span></a><nav class="navlinks" aria-label="Main navigation">
+<a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><a href="generate.html">Create</a><a href="gallery.html">Gallery</a><a href="profile.html">Profile</a><a href="help.html">Help</a>
+</nav></header>
+<main class="section"><div class="eyebrow">DISCOVER YOUR WORKSPACE</div><h1 style="font-size:clamp(38px,6vw,60px)">Explore Dream It.</h1>
+<p class="muted">Find the right place to start, learn what you can do today, and get more from your 3D workspace.</p>
+<div class="explore-tools"><input id="exploreSearch" type="search" placeholder="Search tools and guides..." aria-label="Search tools and guides">
+<select id="exploreCategory" aria-label="Filter by category"><option value="all">All categories</option><option value="create">Create</option><option value="manage">Manage models</option><option value="learn">Learn</option></select></div>
+<div class="explore-grid" id="exploreGrid">
+<article class="card explore-card" data-category="create"><div class="explore-icon">✦</div><span class="tag">CREATE</span><h3>Creation Studio</h3><p>Open the text and image creation workspace. AI generation is not enabled until a compatible provider is configured.</p><a class="btn" href="generate.html">Open Studio</a></article>
+<article class="card explore-card" data-category="manage"><div class="explore-icon">▧</div><span class="tag">MANAGE</span><h3>Your 3D Gallery</h3><p>Upload GLB files, search your collection, sort models, preview them and remove files you no longer need.</p><a class="btn" href="gallery.html">Visit Gallery</a></article>
+<article class="card explore-card" data-category="manage"><div class="explore-icon">◈</div><span class="tag">VIEW</span><h3>Interactive Viewer</h3><p>Inspect a model, rotate it, reset the camera or open a GLB file stored on your phone.</p><a class="btn" href="viewer.html">Open Viewer</a></article>
+<article class="card explore-card" data-category="manage"><div class="explore-icon">⌂</div><span class="tag">WORKSPACE</span><h3>Personal Dashboard</h3><p>See your account role, available credits, daily usage and stored model count.</p><a class="btn" href="dashboard.html">Open Dashboard</a></article>
+<article class="card explore-card" data-category="learn"><div class="explore-icon">▤</div><span class="tag">LEARN</span><h3>GLB File Basics</h3><p>Dream It currently supports GLB binary model files for upload and browser previews. Keep your files under 50 MB.</p><a class="btn" href="help.html#files">Learn about files</a></article>
+<article class="card explore-card" data-category="learn"><div class="explore-icon">?</div><span class="tag">SUPPORT</span><h3>Help Center</h3><p>Read setup guidance, answers to common questions and tips for keeping your account and models safe.</p><a class="btn" href="help.html">Visit Help Center</a></article>
+</div><p id="exploreEmpty" class="status" hidden>No matching items. Try another search.</p></main>
+<footer class="footer">Dream It © 2027 · Imagine. Create. Explore.</footer></div>
+<script>
+const search=document.getElementById("exploreSearch"),category=document.getElementById("exploreCategory"),cards=[...document.querySelectorAll(".explore-card")];
+function filterExplore(){const q=search.value.trim().toLowerCase();let shown=0;cards.forEach(card=>{const ok=card.textContent.toLowerCase().includes(q)&&(category.value==="all"||card.dataset.category===category.value);card.hidden=!ok;if(ok)shown++;});document.getElementById("exploreEmpty").hidden=shown!==0;}
+search.addEventListener("input",filterExplore);category.addEventListener("change",filterExplore);
+</script></body></html>
