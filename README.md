@@ -1,29 +1,45 @@
-# Dream It — final upgrade package
+# Dream It
 
-## Included
-- Existing website pages and Supabase browser configuration.
-- Additive SQL for a credit ledger, generation records, owner credit adjustments, daily caps, and service-role-only credit reservation/refunds.
-- Supabase Edge Function source at `supabase/functions/dream-it-generate/index.ts`.
-- Owner Control Center credit adjustment UI.
-- Generator calls the secure Edge Function and only reports success when a saved GLB path is returned.
+Dream It is a browser-based 3D workspace built with HTML, CSS, JavaScript and Supabase.
 
-## Credit rules in this package
-- New users receive 6 starting credits. Existing user balances are preserved.
-- One credit is reserved per generation attempt. If the backend reports failure, the credit is refunded.
-- Daily cap is 2 attempts per UTC calendar day. Pending and successful jobs count; failed jobs are refunded and do not count after they are marked failed.
-- The owner can add/remove credits from Owner Control Center using a secure database function.
-- The browser cannot directly update `profiles.credits`.
+## Current features
+- Account sign-in and user profiles through Supabase.
+- Private model storage and a personal gallery.
+- Browser-based viewing of supported GLB models.
+- A text/image generation interface connected to a secure Supabase Edge Function.
+- Credit and daily-attempt controls managed by the backend.
 
-## Required Supabase steps
-1. Back up the current project and database.
-2. In Supabase SQL Editor, run the updated `supabase_setup.sql`. It is additive and preserves existing balances/roles. Review it before execution.
-3. Deploy the Edge Function folder `supabase/functions/dream-it-generate`.
-4. Set Edge Function secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DREAM_IT_PROVIDER_URL`, `DREAM_IT_PROVIDER_API_KEY`, and  Never put service-role or provider secrets in `config.js` or GitHub.
-5. The provider endpoint must accept JSON `{mode,prompt,style,quality,imageBase64,imageMimeType}` and return either `{model_base64: "..."}` or `{model_url: "https://...glb"}`. It must produce a GLB file. This is a generic adapter contract, not a claim that a free provider currently supports it.
-6. Test with a non-owner test account before announcing generation to users.
+## Important generation status
+**Live AI model generation is not currently enabled.** The Edge Function intentionally returns a safe unavailable response until a compatible provider is configured. The website should not be described as offering working text-to-3D or image-to-3D generation yet. A successful connection to Supabase does not mean an AI model provider is connected.
 
-## Important limitation
-The website does not include a verified AI provider. The generation Edge Function deliberately fails closed until a provider URL/key is configured. Therefore real generation will not work yet, and credits will not be charged for an unsubmitted/failed request. A provider that is free, supports both text-to-3D and image-to-3D, has an API, and guarantees no queue has not been verified. Do not configure a paid provider if the project must remain ₹0.
+No provider API key or service-role key belongs in browser code, this repository, or public issue comments. Keep all privileged secrets in Supabase Edge Function secrets.
 
-## Deployment
-Upload the contents of the `Dream-it-main` folder to the root of the existing GitHub repository on `main`, replacing matching website files. Keep the existing Supabase project; do not create a new one.
+## Repository layout
+- Website pages and assets are in the repository root.
+- The current Edge Function source copy is `index.ts` in the repository root.
+- For a Supabase CLI deployment, place the function source at `supabase/functions/dream-it-generate/index.ts` in a local deployment copy, then deploy that function. Do not assume the root file is automatically deployed by Supabase.
+- `supabase_setup.sql` contains database setup and migration SQL. Do not rerun it blindly on an existing project; review the statements and back up the database first.
+
+## Required Edge Function secrets
+The deployed function uses:
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `DREAM_IT_PROVIDER_URL` (only when a compatible provider is selected)
+- `DREAM_IT_PROVIDER_API_KEY` (only when a compatible provider is selected)
+
+Never expose `SUPABASE_SERVICE_ROLE_KEY` or provider credentials in `config.js), frontend JavaScript, HTML, or GitHub.
+
+## Provider compatibility
+The current function expects a provider adapter that accepts a JSON request containing the generation mode and prompt (and image data for image mode), then returns a GLB as base64 or a URL. Many 3D services use asynchronous job APIs or different request formats and are **not** drop-in compatible. Verify the provider's API, pricing, usage limits, queue behavior, output format and security before connecting it.
+
+The current URL-fetch implementation should receive a security review and strict provider-host allowlisting before any untrusted provider URL is enabled. Do not configure an arbitrary URL as a provider.
+
+## Deploying the website
+The public GitHub Pages site is served from the `main` branch. Commit website changes to the repository root. Keep the existing Supabase project and verify the deployed site after each release.
+
+## Privacy and security notes
+- Client-side checks are for user experience only; enforce authorization and ownership in Supabase policies and server-side functions.
+- Keep private storage private and use short-lived signed URLs for previews/downloads.
+- Do not publish private account data, signed storage URLs, access tokens or secrets.
+- A `robots.txt` rule is not an access-control mechanism. Private pages must remain protected by authentication and database/storage policies.
