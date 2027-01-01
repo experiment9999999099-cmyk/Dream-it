@@ -90,6 +90,17 @@
 
       </div>
 
+
+      <section class="section" id="savedProjects">
+        <div class="row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div><h2>My Projects</h2><p class="muted">Your editable 3D scenes, saved privately to your account.</p></div>
+          <a class="btn primary" href="editor.html">+ New Project</a>
+        </div>
+        <p id="projectStatus" class="status">Loading your projects...</p>
+        <div id="projectList" class="grid"></div>
+        <p id="projectEmpty" class="muted" hidden>You haven't saved a project yet. Open the editor and choose Save Project.</p>
+      </section>
+
       <div id="msg" class="status"></div>
 
       <div class="section">
@@ -166,6 +177,72 @@
       }
 
     })();
+  </script>
+
+
+  <script>
+  (async function(){
+    const sb=window.dreamItSupabase, list=document.getElementById('projectList');
+    const status=document.getElementById('projectStatus'), empty=document.getElementById('projectEmpty');
+    const bucket=sb.storage.from('3d-projects');
+    function say(message){status.textContent=message;}
+    function action(label,cls,handler){
+      const button=document.createElement('button');button.type='button';button.className='btn '+(cls||'');button.textContent=label;
+      button.addEventListener('click',handler);return button;
+    }
+    async function loadProjects(){
+      list.replaceChildren();empty.hidden=true;say('Loading your projects...');
+      const {data,error}=await sb.from('projects').select('id,name,storage_path,created_at,updated_at').order('updated_at',{ascending:false}).limit(100);
+      if(error)throw error;
+      if(!data||!data.length){say('No saved projects yet.');empty.hidden=false;return;}
+      say(data.length+' saved project(s).');
+      for(const project of data){
+        const card=document.createElement('article');card.className='card';
+        const title=document.createElement('h3');title.textContent=project.name;
+        const date=document.createElement('p');date.className='muted';date.textContent='Updated '+new Date(project.updated_at).toLocaleString();
+        const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px';
+        const open=document.createElement('a');open.className='btn primary';open.href='editor.html?project='+encodeURIComponent(project.id);open.textContent='Open in Editor';
+        actions.append(open,
+          action('Rename','',()=>renameProject(project)),
+          action('Duplicate','',()=>duplicateProject(project)),
+          action('Delete','',()=>deleteProject(project)));
+        card.append(title,date,actions);list.append(card);
+      }
+    }
+    async function renameProject(project){
+      const name=prompt('New project name:',project.name);if(name===null)return;
+      const clean=name.trim();if(!clean||clean.length>80){say('Name must be between 1 and 80 characters.');return;}
+      const {error}=await sb.from('projects').update({name:clean,updated_at:new Date().toISOString()}).eq('id',project.id);
+      if(error){say('Rename failed: '+error.message);return;}await loadProjects();
+    }
+    async function duplicateProject(project){
+      try{
+        say('Duplicating '+project.name+'...');
+        const {data:file,error:downloadError}=await bucket.download(project.storage_path);if(downloadError)throw downloadError;
+        const userResult=await sb.auth.getUser();if(userResult.error)throw userResult.error;
+        const user=userResult.data.user;if(!user)throw new Error('Please sign in again.');
+        const id=crypto.randomUUID(),path=user.id+'/'+id+'.json';
+        const {error:uploadError}=await bucket.upload(path,file,{contentType:'application/json',upsert:false});if(uploadError)throw uploadError;
+        const {error:insertError}=await sb.from('projects').insert({id,user_id:user.id,name:(project.name+' Copy').slice(0,80),storage_path:path,scene_version:1});
+        if(insertError){await bucket.remove([path]);throw insertError;}
+        await loadProjects();
+      }catch(error){say('Could not duplicate project: '+error.message);}
+    }
+    async function deleteProject(project){
+      if(!confirm('Permanently delete "'+project.name+'"?'))return;
+      try{
+        say('Deleting '+project.name+'...');
+        const {error:removeError}=await bucket.remove([project.storage_path]);if(removeError)throw removeError;
+        const {error:deleteError}=await sb.from('projects').delete().eq('id',project.id);if(deleteError)throw deleteError;
+        await loadProjects();
+      }catch(error){say('Could not delete project: '+error.message);}
+    }
+    try{
+      const {data,error}=await sb.auth.getUser();if(error)throw error;
+      if(!data.user){say('Sign in to view your private projects.');return;}
+      await loadProjects();
+    }catch(error){say('Unable to load projects: '+error.message);}
+  })();
   </script>
 
 </body>
