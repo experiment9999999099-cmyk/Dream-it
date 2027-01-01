@@ -28,7 +28,7 @@ The deployed function uses:
 - `DREAM_IT_PROVIDER_URL` (only when a compatible provider is selected)
 - `DREAM_IT_PROVIDER_API_KEY` (only when a compatible provider is selected)
 
-Never expose `SUPABASE_SERVICE_ROLE_KEY` or provider credentials in `config.js), frontend JavaScript, HTML, or GitHub.
+Never expose `SUPABASE_SERVICE_ROLE_KEY` or provider credentials in `config.js`, frontend JavaScript, HTML, or GitHub.
 
 ## Provider compatibility
 The current function expects a provider adapter that accepts a JSON request containing the generation mode and prompt (and image data for image mode), then returns a GLB as base64 or a URL. Many 3D services use asynchronous job APIs or different request formats and are **not** drop-in compatible. Verify the provider's API, pricing, usage limits, queue behavior, output format and security before connecting it.
