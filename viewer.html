@@ -219,21 +219,26 @@
       statusBox.textContent = message;
     }
 
+    let modelLoadToken = 0;
     function loadModel(url) {
-      viewer.src = url;
+      const token = ++modelLoadToken;
       const title = document.getElementById("viewerTitle");
       if (title) title.textContent = "3D Model Preview";
       showStatus("Loading 3D model...");
 
+      // Attach listeners before changing src so fast local files cannot finish
+      // loading before the status handlers are registered.
       viewer.addEventListener("load", function loaded() {
-        showStatus("3D model loaded successfully.");
+        if (token === modelLoadToken) showStatus("3D model loaded successfully.");
       }, { once: true });
 
       viewer.addEventListener("error", function failed() {
-        showStatus(
-          "Unable to load this model. Check that it is a valid GLB file."
-        );
+        if (token === modelLoadToken) {
+          showStatus("Unable to load this model. Check that it is a valid GLB file and that its file is accessible.");
+        }
       }, { once: true });
+
+      viewer.src = url;
     }
 
     document.getElementById("localModel")
@@ -245,6 +250,12 @@
 
         if (!file.name.toLowerCase().endsWith(".glb")) {
           showStatus("Please select a .glb file.");
+          this.value = "";
+          return;
+        }
+
+        if (file.size > 50 * 1024 * 1024) {
+          showStatus("This model is larger than 50 MB. Choose a smaller GLB for a smoother mobile preview.");
           this.value = "";
           return;
         }
