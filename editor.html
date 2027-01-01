@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b16"><title>Dream It — 3D Editor</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+:root{--ed-line:rgba(165,180,230,.16);--ed-panel:rgba(17,24,43,.94);--ed-muted:#91a0bd}
+body.editor-page{background:#080b16;min-height:100vh}
+.editor-shell{max-width:1500px;margin:auto;padding:18px clamp(12px,3vw,34px) 35px}
+.ed-top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0 20px;border-bottom:1px solid var(--ed-line);flex-wrap:wrap}
+.ed-brand{font-weight:800;letter-spacing:1.5px;color:#fff;text-decoration:none}.ed-brand span{color:#a99bff}
+.ed-actions{display:flex;gap:8px;flex-wrap:wrap}.ed-btn{border:1px solid var(--ed-line);background:#171f36;color:#e8edff;border-radius:10px;padding:10px 13px;font-size:12px;cursor:pointer}.ed-btn:hover{border-color:#998aff;background:#25264a}.ed-btn.primary{background:linear-gradient(110deg,#806bfa,#438fcf);border:0}.ed-btn.active{background:#5246a5;border-color:#a99bff}
+.ed-layout{display:grid;grid-template-columns:245px minmax(0,1fr) 260px;gap:13px;margin-top:17px;align-items:stretch}
+.ed-panel{background:var(--ed-panel);border:1px solid var(--ed-line);border-radius:15px;padding:15px;min-width:0}
+.ed-panel h3{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#c4cbea;margin:2px 0 14px}
+.ed-group{padding:13px 0;border-top:1px solid var(--ed-line)}.ed-group:first-of-type{border-top:0;padding-top:0}
+.ed-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.ed-tools .ed-btn{padding:12px 6px}
+.ed-stage{min-width:0;position:relative;overflow:hidden;border:1px solid var(--ed-line);border-radius:15px;background:#10182b;min-height:610px}
+#editorCanvas{display:block;width:100%;height:100%;min-height:610px;touch-action:pan-y}
+.ed-stage-top,.ed-stage-bottom{position:absolute;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;flex-wrap:wrap}.ed-stage-top{top:12px}.ed-stage-bottom{bottom:12px}
+.ed-chip{background:rgba(7,11,24,.78);border:1px solid var(--ed-line);backdrop-filter:blur(12px);border-radius:8px;padding:7px 10px;font-size:10px;color:#d2dcf4}
+.ed-drop{position:absolute;inset:60px 22px 55px;border:1px dashed rgba(162,154,255,.45);border-radius:18px;display:grid;place-items:center;text-align:center;pointer-events:none;opacity:1;transition:.2s;background:rgba(18,22,43,.28)}
+.ed-drop.hidden{opacity:0}.ed-drop strong{display:block;font-size:19px;margin-bottom:8px}.ed-drop p{font-size:12px;color:#9aa8c3;margin:0}
+.ed-field{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;margin:10px 0}.ed-field label{font-size:11px;color:#aab6d0}.ed-field output{font-size:11px;color:#dfe5ff}.ed-field input[type=range]{grid-column:1/-1;width:100%;accent-color:#9c8bff}.ed-field input[type=color]{width:42px;height:28px;border:0;background:transparent;padding:0}.ed-field select,.ed-field input[type=number]{max-width:120px;background:#0b1224;color:#eaf0ff;border:1px solid var(--ed-line);border-radius:7px;padding:7px;width:100%}
+.ed-field.full{grid-template-columns:1fr}.ed-check{font-size:11px;color:#b5c0d8;display:flex;gap:8px;align-items:center;margin:10px 0}.ed-check input{accent-color:#9c8bff}
+.ed-hint{font-size:10px;color:var(--ed-muted);line-height:1.6}.ed-status{margin-top:13px;padding:10px;border-radius:9px;background:#0b1325;color:#aebcda;font-size:11px;line-height:1.5;min-height:38px}
+.ed-object{font-size:11px;color:#aebbd5;overflow-wrap:anywhere}.ed-empty{font-size:12px;color:#7f8eaa;line-height:1.6}
+.ed-shortcuts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.ed-shortcuts span{font-size:9px;color:#a7b3cc;border:1px solid var(--ed-line);border-radius:5px;padding:4px 6px}
+@media(max-width:1050px){.ed-layout{grid-template-columns:210px minmax(0,1fr)}.ed-right{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.ed-right h3{grid-column:1/-1}.ed-right .ed-group{border-top:0;padding-top:0}}
+@media(max-width:700px){.ed-layout{grid-template-columns:1fr}.ed-left{order:2}.ed-stage{order:1;min-height:430px}.ed-right{order:3;grid-column:auto;display:block}.ed-right .ed-group{border-top:1px solid var(--ed-line);padding:12px 0}#editorCanvas{min-height:430px}.ed-stage{height:430px}.ed-top{align-items:flex-start}.ed-actions{width:100%}.ed-actions .ed-btn{flex:1}.ed-tools{grid-template-columns:repeat(4,1fr)}.ed-tools .ed-btn{font-size:10px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body class="editor-page">
+<div class="editor-shell">
+<header class="ed-top"><a class="ed-brand" href="index.html">DREAM<span>IT</span> / STUDIO</a><div class="ed-actions">
+<button class="ed-btn" id="openFile">Import GLB / GLTF</button><input id="fileInput" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden>
+<button class="ed-btn" id="resetScene">Reset</button><button class="ed-btn primary" id="exportModel">Export GLB ↓</button>
+</div></header>
+<div class="ed-layout">
+<aside class="ed-panel ed-left">
+<h3>Creation tools</h3>
+<div class="ed-group"><div class="ed-tools">
+<button class="ed-btn active" data-mode="translate">↔ Move</button><button class="ed-btn" data-mode="rotate">⟳ Rotate</button><button class="ed-btn" data-mode="scale">⤢ Scale</button><button class="ed-btn" id="focusObject">◎ Focus</button>
+</div><p class="ed-hint">Select an object in the viewport, then use the transform gizmo to edit it in 3D.</p></div>
+<div class="ed-group"><h3>Add geometry</h3><div class="ed-tools">
+<button class="ed-btn" data-add="box">＋ Cube</button><button class="ed-btn" data-add="sphere">＋ Sphere</button><button class="ed-btn" data-add="cylinder">＋ Cylinder</button><button class="ed-btn" data-add="torus">＋ Torus</button>
+</div></div>
+<div class="ed-group"><h3>Object actions</h3><div class="ed-tools">
+<button class="ed-btn" id="duplicateObject">Duplicate</button><button class="ed-btn" id="deleteObject">Delete</button><button class="ed-btn" id="centerObject">Center</button><button class="ed-btn" id="frameAll">Frame all</button>
+</div></div>
+<div class="ed-group"><h3>Scene options</h3>
+<label class="ed-check"><input type="checkbox" id="gridToggle" checked> Show floor grid</label>
+<label class="ed-check"><input type="checkbox" id="wireToggle"> Wireframe selected</label>
+<div class="ed-field full"><label for="backgroundSelect">Studio environment</label><select id="backgroundSelect"><option value="dark">Midnight</option><option value="violet">Violet</option><option value="ocean">Ocean</option><option value="light">Studio white</option></select></div>
+</div>
+<div class="ed-shortcuts"><span>DRAG · ORBIT</span><span>SCROLL · ZOOM</span><span>RIGHT DRAG · PAN</span></div>
+</aside>
+<main class="ed-stage">
+<canvas id="editorCanvas"></canvas>
+<div class="ed-stage-top"><span class="ed-chip">LIVE 3D VIEWPORT</span><span class="ed-chip" id="objectCount">0 OBJECTS</span></div>
+<div class="ed-stage-bottom"><span class="ed-chip" id="selectedName">No object selected</span><span class="ed-chip">DREAM IT / EDITOR</span></div>
+<div class="ed-drop" id="dropOverlay"><div><strong>Bring your model into the studio</strong><p>Import a GLB / GLTF file or add a primitive to start creating.</p></div></div>
+</main>
+<aside class="ed-panel ed-right">
+<h3>Inspector</h3>
+<div class="ed-group"><div class="ed-object" id="objectInfo">Nothing selected. Tap an object in the viewport or create a shape.</div></div>
+<div class="ed-group"><h3>Transform</h3>
+<div class="ed-field"><label>Position X</label><output id="pxOut">0</output><input id="px" type="range" min="-5" max="5" step=".01" value="0"></div>
+<div class="ed-field"><label>Position Y</label><output id="pyOut">0</output><input id="py" type="range" min="-5" max="5" step=".01" value="0"></div>
+<div class="ed-field"><label>Position Z</label><output id="pzOut">0</output><input id="pz" type="range" min="-5" max="5" step=".01" value="0"></div>
+<div class="ed-field"><label>Uniform scale</label><output id="scaleOut">1.00</output><input id="uniformScale" type="range" min=".05" max="3" step=".01" value="1"></div>
+</div>
+<div class="ed-group"><h3>Material</h3>
+<div class="ed-field"><label for="matColor">Base colour</label><input id="matColor" type="color" value="#8b7cff"></div>
+<div class="ed-field"><label for="metalness">Metalness</label><output id="metalOut">0.25</output><input id="metalness" type="range" min="0" max="1" step=".01" value=".25"></div>
+<div class="ed-field"><label for="roughness">Roughness</label><output id="roughOut">0.45</output><input id="roughness" type="range" min="0" max="1" step=".01" value=".45"></div>
+</div>
+<div class="ed-group"><h3>Lighting</h3><div class="ed-field"><label for="lightPower">Studio light</label><output id="lightOut">2.0</output><input id="lightPower" type="range" min=".2" max="5" step=".1" value="2"></div></div>
+<div class="ed-status" id="editorStatus" role="status" aria-live="polite">Ready. Import a model or add a shape.</div>
+</aside>
+</div>
+<p class="ed-hint" style="margin:14px 2px">Your imported model is edited locally in this browser. Export downloads a new GLB to your device; it does not overwrite your original gallery file.</p>
+<footer style="padding:20px 0;color:#73819d;font-size:11px">© 2027 Dream It · Manual 3D Studio · Built for creators</footer>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {TransformControls} from 'three/addons/controls/TransformControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+
+const canvas=document.querySelector('#editorCanvas'), stage=canvas.parentElement;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#10182b');
+const camera=new THREE.PerspectiveCamera(45,1,.1,1000);camera.position.set(5,4,7);
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
+const hemi=new THREE.HemisphereLight(0xcbdcff,0x20243d,1.8);scene.add(hemi);
+const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(5,8,5);scene.add(key);
+const fill=new THREE.DirectionalLight(0x7b8dff,1.1);fill.position.set(-5,3,-4);scene.add(fill);
+const grid=new THREE.GridHelper(20,40,0x66739d,0x303b59);grid.position.y=-.015;scene.add(grid);
+const root=new THREE.Group();root.name='Dream It Scene';scene.add(root);
+const transform=new TransformControls(camera,renderer.domElement);scene.add(transform.getHelper());transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+let selected=null,loadedRoot=null,objectSerial=0,sourceUrl=null;
+const $=id=>document.getElementById(id),status=msg=>$('editorStatus').textContent=msg;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+function count(){let n=0;root.traverse(o=>{if(o.isMesh)n++});$('objectCount').textContent=n+' MESHES';$('dropOverlay').classList.toggle('hidden',n>0)}
+function choose(obj){selected=obj||null;transform.detach();if(selected){transform.attach(selected);$('selectedName').textContent=selected.name||'Selected object';$('objectInfo').textContent=(selected.name||selected.type)+' · '+selected.type;$('px').value=selected.position.x;$('py').value=selected.position.y;$('pz').value=selected.position.z;$('uniformScale').value=selected.scale.x;const m=firstMaterial(selected);if(m){$('matColor').value='#'+m.color.getHexString();$('metalness').value=m.metalness??0;$('roughness').value=m.roughness??1;$('wireToggle').checked=!!m.wireframe}}else{$('selectedName').textContent='No object selected';$('objectInfo').textContent='Nothing selected. Tap an object in the viewport or create a shape.'}syncOutputs()}
+function firstMaterial(obj){let found=null;obj?.traverse?.(o=>{if(!found&&o.isMesh)found=Array.isArray(o.material)?o.material[0]:o.material});return found}
+function syncOutputs(){['px','py','pz'].forEach(k=>$(k+'Out').textContent=Number($(k).value).toFixed(2));$('scaleOut').textContent=Number($('uniformScale').value).toFixed(2);$('metalOut').textContent=Number($('metalness').value).toFixed(2);$('roughOut').textContent=Number($('roughness').value).toFixed(2);$('lightOut').textContent=Number($('lightPower').value).toFixed(1)}
+function addPrimitive(kind){let geometry,material=new THREE.MeshStandardMaterial({color:$('matColor').value,metalness:Number($('metalness').value),roughness:Number($('roughness').value)});if(kind==='box')geometry=new THREE.BoxGeometry(1,1,1);if(kind==='sphere')geometry=new THREE.SphereGeometry(.65,40,28);if(kind==='cylinder')geometry=new THREE.CylinderGeometry(.55,.55,1.2,40);if(kind==='torus')geometry=new THREE.TorusKnotGeometry(.48,.16,120,16);const mesh=new THREE.Mesh(geometry,material);mesh.name=kind[0].toUpperCase()+kind.slice(1)+' '+(++objectSerial);mesh.position.set((Math.random()-.5)*1.5,.8,(Math.random()-.5)*1.5);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);choose(mesh);count();status(mesh.name+' added. Use the gizmo or inspector to edit it.')}
+document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addPrimitive(b.dataset.add)));
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{transform.setMode(b.dataset.mode);document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));status('Transform mode: '+b.dataset.mode)}));
+canvas.addEventListener('pointerdown',e=>{if(transform.dragging)return;const r=canvas.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(root.children,true);if(hits.length){let o=hits[0].object;while(o.parent&&o.parent!==root)o=o.parent;choose(o)}else choose(null)});
+['px','py','pz'].forEach((id,i)=>$(id).addEventListener('input',()=>{if(!selected)return;selected.position[['x','y','z'][i]]=Number($(id).value);syncOutputs()}));
+$('uniformScale').addEventListener('input',()=>{if(!selected)return;const v=Number($('uniformScale').value);selected.scale.setScalar(v);syncOutputs()});
+function updateMaterial(fn){if(!selected)return;selected.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.isMeshStandardMaterial){fn(m);m.needsUpdate=true}})})}
+$('matColor').addEventListener('input',()=>updateMaterial(m=>m.color.set($('matColor').value)));
+$('metalness').addEventListener('input',()=>{updateMaterial(m=>m.metalness=Number($('metalness').value));syncOutputs()});
+$('roughness').addEventListener('input',()=>{updateMaterial(m=>m.roughness=Number($('roughness').value));syncOutputs()});
+$('lightPower').addEventListener('input',()=>{key.intensity=Number($('lightPower').value);syncOutputs()});
+$('wireToggle').addEventListener('change',()=>updateMaterial(m=>m.wireframe=$('wireToggle').checked));
+$('gridToggle').addEventListener('change',()=>grid.visible=$('gridToggle').checked);
+$('backgroundSelect').addEventListener('change',()=>{const c={dark:'#10182b',violet:'#241b3d',ocean:'#092b3c',light:'#dce3ef'}[$('backgroundSelect').value];scene.background=new THREE.Color(c)});
+function bounds(obj){return new THREE.Box3().setFromObject(obj)}
+function frame(obj){const box=bounds(obj),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;orbit.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(max*1.8,max*1.2,max*1.8));camera.near=Math.max(.01,max/100);camera.far=max*100;camera.updateProjectionMatrix();orbit.update()}
+$('focusObject').addEventListener('click',()=>{if(selected)frame(selected);else status('Select an object first.')});
+$('centerObject').addEventListener('click',()=>{if(!selected)return;selected.position.set(0,0,0);choose(selected);status('Selected object moved to the origin.')});
+$('frameAll').addEventListener('click',()=>{if(root.children.length)frame(root);else status('Scene is empty.')});
+$('duplicateObject').addEventListener('click',()=>{if(!selected)return;const clone=selected.clone(true);clone.name=selected.name+' Copy';clone.position.x+=.5;root.add(clone);choose(clone);count();status('Object duplicated.')});
+$('deleteObject').addEventListener('click',()=>{if(!selected)return;root.remove(selected);selected.traverse(o=>{o.geometry?.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())}});choose(null);count();status('Selected object deleted.')});
+$('resetScene').addEventListener('click',()=>{if(!confirm('Clear the current editing scene? Export your work first if you want to keep it.'))return;transform.detach();root.clear();choose(null);count();status('Scene cleared.')});
+$('openFile').addEventListener('click',()=>$('fileInput').click());
+$('fileInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;if(file.size>150*1024*1024){status('File is larger than 150 MB. Choose a smaller model.');return}const ext=file.name.toLowerCase().split('.').pop();if(!['glb','gltf'].includes(ext)){status('Please choose a GLB or GLTF model.');return}status('Importing '+file.name+'…');try{let gltf;if(ext==='glb'){const buffer=await file.arrayBuffer();gltf=await new GLTFLoader().parseAsync(buffer,'')}else{const url=URL.createObjectURL(file);sourceUrl=url;gltf=await new GLTFLoader().loadAsync(url)}root.clear();loadedRoot=gltf.scene;loadedRoot.name=file.name.replace(/\.(glb|gltf)$/i,'');root.add(loadedRoot);loadedRoot.updateMatrixWorld(true);const box=bounds(loadedRoot),center=box.getCenter(new THREE.Vector3());loadedRoot.position.sub(center);choose(loadedRoot);frame(loadedRoot);count();status('Imported '+file.name+'. Select meshes or the model group to begin editing.')}catch(err){console.error(err);status('Could not import this model. Check that the GLB/GLTF file is valid and self-contained.')}e.target.value=''});
+stage.addEventListener('dragover',e=>{e.preventDefault();$('dropOverlay').classList.remove('hidden')});
+stage.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(!f)return;const dt=new DataTransfer();dt.items.add(f);$('fileInput').files=dt.files;$('fileInput').dispatchEvent(new Event('change'))});
+$('exportModel').addEventListener('click',async()=>{if(!root.children.length){status('Add or import a model before exporting.');return}status('Preparing GLB export…');try{const exporter=new GLTFExporter();const result=await exporter.parseAsync(root,{binary:true,onlyVisible:true,trs:false});const blob=new Blob([result],{type:'model/gltf-binary'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='dream-it-edited-model.glb';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status('Export complete. Your edited GLB has been downloaded.')}catch(err){console.error(err);status('Export failed for this model. Try removing unsupported materials or objects and export again.')}});
+function animate(){requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}animate();
+window.addEventListener('beforeunload',()=>{if(sourceUrl)URL.revokeObjectURL(sourceUrl);renderer.dispose()});
+</script>
+</body></html>
