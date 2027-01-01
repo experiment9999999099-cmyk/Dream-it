@@ -9,6 +9,15 @@
   <title>Dream It - Account</title>
 
   <link rel="stylesheet" href="styles.css">
+  <style>
+    .auth-divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted);font-size:11px;letter-spacing:1.5px}
+    .auth-divider::before,.auth-divider::after{content:"";height:1px;flex:1;background:var(--line)}
+    .google-signin{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff!important;color:#202124!important;border:1px solid #dadce0!important;box-shadow:none!important;border-radius:12px;font-weight:600}
+    .google-signin:hover{background:#f7f8f8!important;filter:none}
+    .google-mark{font:700 20px Arial,sans-serif;color:#4285f4;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .google-signin:disabled{opacity:.65;cursor:wait}
+  </style>
+
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
@@ -85,6 +94,12 @@
 
       </div>
 
+      <div class="auth-divider" aria-hidden="true"><span>OR</span></div>
+      <button id="googleSignIn" class="google-signin" type="button">
+        <span class="google-mark" aria-hidden="true">G</span>
+        Continue with Google
+      </button>
+
 
       <button id="forgotPassword" class="secondary" type="button" style="width:100%;margin-top:12px">Forgot password?</button>
       <button id="updatePassword" class="primary" type="button" style="width:100%;margin-top:12px" hidden>Save New Password</button>
@@ -129,6 +144,36 @@
     function getValue(id) {
       return document.getElementById(id).value.trim();
     }
+
+    // Google OAuth uses Supabase Auth; the account/profile trigger still
+    // creates the user's normal Dream It profile and signup credits.
+    document.getElementById("googleSignIn").addEventListener("click", async function () {
+      const button = this;
+      try {
+        button.disabled = true;
+        DreamIt.message("msg", "Connecting to Google...");
+        const { error } = await sb.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: window.DREAM_IT_CONFIG.SITE_URL + "auth.html"
+          }
+        });
+        if (error) throw error;
+      } catch (error) {
+        DreamIt.message("msg", error.message || "Google sign-in could not be started.");
+        button.disabled = false;
+      }
+    });
+
+    // After Google returns to this page, send the authenticated user to the dashboard.
+    sb.auth.onAuthStateChange(function (event, session) {
+      if (event === "SIGNED_IN" && session && session.user) {
+        DreamIt.message("msg", "Signed in successfully. Opening your dashboard...", true);
+        window.setTimeout(function () {
+          window.location.href = "dashboard.html";
+        }, 500);
+      }
+    });
 
 
     // Handle the secure password-recovery session returned by Supabase.
