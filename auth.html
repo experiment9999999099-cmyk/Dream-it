@@ -159,7 +159,7 @@
         document.getElementById("login").hidden = false;
         document.getElementById("signup").hidden = false;
         document.getElementById("forgotPassword").hidden = false;
-        document.getElementById("logout").hidden = false;
+        document.getElementById("logout").hidden = true;
         document.getElementById("password").value = "";
         document.querySelector('label[for="password"]').textContent = "Password";
       } catch (error) {
@@ -320,6 +320,7 @@
 
           if (error) throw error;
 
+          document.getElementById("logout").hidden = true;
           DreamIt.message(
             "msg",
             "You have successfully logged out.",
@@ -350,6 +351,7 @@
 
         if (data.session) {
 
+          document.getElementById("logout").hidden = false;
           DreamIt.message(
             "msg",
             "You are already logged in as " +
