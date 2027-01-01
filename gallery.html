@@ -245,68 +245,52 @@
       statusBox.textContent =
         files.length + " model(s) in your gallery.";
 
-      for (const file of files) {
+      // Create signed preview links in small parallel batches. This avoids
+      // waiting for up to 100 network requests one after another on mobile.
+      for (let offset = 0; offset < files.length; offset += 10) {
+        const batch = files.slice(offset, offset + 10);
+        const cards = await Promise.all(batch.map(async function (file) {
+          const path = currentUser.id + "/" + file.name;
+          const { data: signedData, error: signedError } =
+            await bucket.createSignedUrl(path, 3600);
 
-        const path = currentUser.id + "/" + file.name;
+          const card = document.createElement("div");
+          card.className = "model-card";
+          card.dataset.name = file.name.toLowerCase();
+          card.dataset.created = file.created_at || "";
 
-        const { data: signedData, error: signedError } =
-          await bucket.createSignedUrl(path, 3600);
+          const safeName = escapeHTML(file.name);
 
-        const card = document.createElement("div");
-        card.className = "model-card";
-        card.dataset.name = file.name.toLowerCase();
-        card.dataset.created = file.created_at || "";
+          if (signedError) {
+            card.innerHTML = `
+              <h3 class="model-name">${safeName}</h3>
+              <p class="small-note">Preview unavailable.</p>
+            `;
+          } else {
+            const safeUrl = escapeHTML(signedData.signedUrl);
+            card.innerHTML = `
+              <div class="model-preview">
+                <model-viewer
+                  src="${safeUrl}"
+                  camera-controls
+                  auto-rotate
+                  shadow-intensity="1"
+                  loading="lazy"
+                  alt="3D model preview">
+                </model-viewer>
+              </div>
+              <h3 class="model-name">${safeName}</h3>
+              <div class="model-actions">
+                <a class="btn primary" href="viewer.html?model=${encodeURIComponent(path)}">Open Viewer</a>
+                <a class="btn" href="${safeUrl}" download="${safeName}">Download</a>
+                <button class="btn delete-model" type="button" data-file="${safeName}">Delete</button>
+              </div>
+            `;
+          }
+          return card;
+        }));
 
-        const safeName = escapeHTML(file.name);
-
-        if (signedError) {
-          card.innerHTML = `
-            <h3 class="model-name">${safeName}</h3>
-            <p class="small-note">Preview unavailable.</p>
-          `;
-        } else {
-
-          const safeUrl = escapeHTML(signedData.signedUrl);
-
-          card.innerHTML = `
-            <div class="model-preview">
-              <model-viewer
-                src="${safeUrl}"
-                camera-controls
-                auto-rotate
-                shadow-intensity="1"
-                loading="lazy"
-                alt="3D model preview">
-              </model-viewer>
-            </div>
-
-            <h3 class="model-name">${safeName}</h3>
-
-            <div class="model-actions">
-              <a
-                class="btn primary"
-                href="viewer.html?model=${encodeURIComponent(path)}">
-                Open Viewer
-              </a>
-
-              <a
-                class="btn"
-                href="${safeUrl}"
-                download="${safeName}">
-                Download
-              </a>
-
-              <button
-                class="btn delete-model"
-                type="button"
-                data-file="${safeName}">
-                Delete
-              </button>
-            </div>
-          `;
-        }
-
-        gallery.appendChild(card);
+        cards.forEach(function (card) { gallery.appendChild(card); });
       }
 
       arrangeGallery();
