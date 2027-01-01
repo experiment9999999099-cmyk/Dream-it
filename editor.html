@@ -30,7 +30,7 @@ body.editor-page{background:#080b16;min-height:100vh}
 .ed-object{font-size:11px;color:#aebbd5;overflow-wrap:anywhere}.ed-empty{font-size:12px;color:#7f8eaa;line-height:1.6}
 .ed-shortcuts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.ed-shortcuts span{font-size:9px;color:#a7b3cc;border:1px solid var(--ed-line);border-radius:5px;padding:4px 6px}
 @media(max-width:1050px){.ed-layout{grid-template-columns:210px minmax(0,1fr)}.ed-right{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.ed-right h3{grid-column:1/-1}.ed-right .ed-group{border-top:0;padding-top:0}}
-@media(max-width:700px){.ed-layout{grid-template-columns:1fr}.ed-left{order:2}.ed-stage{order:1;min-height:430px}.ed-right{order:3;grid-column:auto;display:block}.ed-right .ed-group{border-top:1px solid var(--ed-line);padding:12px 0}#editorCanvas{min-height:430px}.ed-stage{height:430px}.ed-top{align-items:flex-start}.ed-actions{width:100%}.ed-actions .ed-btn{flex:1}.ed-tools{grid-template-columns:repeat(4,1fr)}.ed-tools .ed-btn{font-size:10px}}
+@media(max-width:700px){.ed-layout{grid-template-columns:1fr}.ed-left{order:2}.ed-stage{order:1;min-height: min(62vh,520px)}.ed-right{order:3;grid-column:auto;display:block}.ed-right .ed-group{border-top:1px solid var(--ed-line);padding:12px 0}#editorCanvas{min-height: min(62vh,520px);touch-action:none}.ed-stage{height:min(62vh,520px);min-height:390px}.ed-top{align-items:flex-start}.ed-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ed-actions .ed-btn{width:100%;min-width:0}.ed-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-tools .ed-btn{font-size:11px;min-height:42px}.ed-stage-top,.ed-stage-bottom{left:8px;right:8px}.ed-chip{font-size:9px;padding:6px 8px}.ed-panel{padding:13px}.ed-field input[type=range]{min-height:28px}.ed-check{min-height:34px}.ed-shortcuts span{font-size:8px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -125,6 +125,17 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#10182b');
 const camera=new THREE.PerspectiveCamera(45,1,.1,1000);camera.position.set(5,4,7);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
+if(isMobileDevice){
+  // Keep one- and two-finger gestures inside the 3D viewport instead of
+  // allowing the browser page to scroll while the user orbits or pans.
+  canvas.style.touchAction='none';
+  orbit.touches.ONE=THREE.TOUCH.ROTATE;
+  orbit.touches.TWO=THREE.TOUCH.DOLLY_PAN;
+  orbit.screenSpacePanning=true;
+  orbit.rotateSpeed=.72;
+  orbit.panSpeed=.72;
+  orbit.zoomSpeed=.85;
+}
 const hemi=new THREE.HemisphereLight(0xcbdcff,0x20243d,1.8);scene.add(hemi);
 const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(5,8,5);scene.add(key);
 const fill=new THREE.DirectionalLight(0x7b8dff,1.1);fill.position.set(-5,3,-4);scene.add(fill);
