@@ -6,6 +6,8 @@ Dream It is a browser-based 3D workspace built with HTML, CSS, JavaScript and Su
 - Account sign-in and user profiles through Supabase.
 - Private model storage and a personal gallery.
 - Browser-based viewing of supported GLB models.
+- Explore page with searchable workspace shortcuts and file-format guidance.
+- Help Center with getting-started, privacy, file and feature guidance.
 - A text/image generation interface connected to a secure Supabase Edge Function.
 - Credit and daily-attempt controls managed by the backend.
 
