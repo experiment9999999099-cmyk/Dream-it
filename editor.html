@@ -36,7 +36,7 @@ body.editor-page{background:#080b16;min-height:100vh}
 <div class="editor-shell">
 <header class="ed-top"><a class="ed-brand" href="index.html">DREAM<span>IT</span> / STUDIO</a><div class="ed-actions">
 <button class="ed-btn" id="openFile">Import GLB / GLTF</button><input id="fileInput" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden>
-<button class="ed-btn" id="resetScene">Reset</button><button class="ed-btn primary" id="exportModel">Export GLB ↓</button>
+<button class="ed-btn" id="resetScene">Reset</button><button class="ed-btn" id="exportObj">Export OBJ</button><button class="ed-btn" id="exportStl">Export STL</button><button class="ed-btn primary" id="exportModel">Export GLB ↓</button>
 </div></header>
 <div class="ed-layout">
 <aside class="ed-panel ed-left">
@@ -52,6 +52,10 @@ body.editor-page{background:#080b16;min-height:100vh}
 </div></div>
 <div class="ed-group"><h3>Scene options</h3>
 <label class="ed-check"><input type="checkbox" id="gridToggle" checked> Show floor grid</label>
+<label class="ed-check"><input type="checkbox" id="snapToggle"> Snap transforms (0.25 units)</label>
+<div class="ed-field full"><label for="viewportMode">Viewport inspection</label><select id="viewportMode"><option value="pbr">Real-time PBR</option><option value="clay">Clay preview</option><option value="normal">Normal map view</option><option value="uv">UV checker</option></select></div>
+<div class="ed-field full"><label for="lightPreset">Lighting preset</label><select id="lightPreset"><option value="studio">Studio softbox</option><option value="sunset">Outdoor sunset</option><option value="neon">Neon city</option></select></div>
+<div class="ed-tools"><button class="ed-btn" id="turntable">▶ Turntable</button><button class="ed-btn" id="recordTurntable">● Record WebM</button></div>
 <label class="ed-check"><input type="checkbox" id="wireToggle"> Wireframe selected</label>
 <div class="ed-field full"><label for="backgroundSelect">Studio environment</label><select id="backgroundSelect"><option value="dark">Midnight</option><option value="violet">Violet</option><option value="ocean">Ocean</option><option value="light">Studio white</option></select></div>
 </div>
@@ -90,6 +94,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {OBJExporter} from 'three/addons/exporters/OBJExporter.js';
+import {STLExporter} from 'three/addons/exporters/STLExporter.js';
 
 const canvas=document.querySelector('#editorCanvas'), stage=canvas.parentElement;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
@@ -105,7 +111,10 @@ const grid=new THREE.GridHelper(20,40,0x66739d,0x303b59);grid.position.y=-.015;s
 const root=new THREE.Group();root.name='Dream It Scene';scene.add(root);
 const transform=new TransformControls(camera,renderer.domElement);scene.add(transform.getHelper());transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-let selected=null,loadedRoot=null,objectSerial=0,sourceUrl=null;
+let selected=null,loadedRoot=null,objectSerial=0,sourceUrl=null,turntableOn=false,recorder=null,recordedChunks=[],inspectionMode='pbr',materialCache=new Map();
+const clayMaterial=new THREE.MeshStandardMaterial({color:0xb9bec9,roughness:.82,metalness:0});
+const normalMaterial=new THREE.MeshNormalMaterial();
+const uvCanvas=document.createElement('canvas');uvCanvas.width=256;uvCanvas.height=256;const uvctx=uvCanvas.getContext('2d');uvctx.fillStyle='#eee';uvctx.fillRect(0,0,256,256);for(let y=0;y<8;y++)for(let x=0;x<8;x++){uvctx.fillStyle=(x+y)%2?'#252a3a':'#ffffff';uvctx.fillRect(x*32,y*32,32,32)}const uvTexture=new THREE.CanvasTexture(uvCanvas);uvTexture.colorSpace=THREE.SRGBColorSpace;const uvMaterial=new THREE.MeshStandardMaterial({map:uvTexture,roughness:1});
 const $=id=>document.getElementById(id),status=msg=>$('editorStatus').textContent=msg;
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();
@@ -126,6 +135,12 @@ $('roughness').addEventListener('input',()=>{updateMaterial(m=>m.roughness=Numbe
 $('lightPower').addEventListener('input',()=>{key.intensity=Number($('lightPower').value);syncOutputs()});
 $('wireToggle').addEventListener('change',()=>updateMaterial(m=>m.wireframe=$('wireToggle').checked));
 $('gridToggle').addEventListener('change',()=>grid.visible=$('gridToggle').checked);
+$('snapToggle').addEventListener('change',()=>{const on=$('snapToggle').checked;transform.setTranslationSnap(on?.25:null);transform.setRotationSnap(on?THREE.MathUtils.degToRad(15):null);transform.setScaleSnap(on?.1:null);status(on?'Transform snapping enabled.':'Transform snapping disabled.')});
+function restoreInspection(){root.traverse(o=>{if(!o.isMesh)return;if(materialCache.has(o)){o.material=materialCache.get(o);materialCache.delete(o)}})}
+$('viewportMode').addEventListener('change',()=>{restoreInspection();inspectionMode=$('viewportMode').value;if(inspectionMode!=='pbr')root.traverse(o=>{if(!o.isMesh)return;materialCache.set(o,o.material);o.material=inspectionMode==='clay'?clayMaterial:inspectionMode==='normal'?normalMaterial:uvMaterial});status(({pbr:'PBR materials restored.',clay:'Clay inspection view. This is a preview, not a material change.',normal:'Normal inspection view.',uv:'UV checker preview. Models need UV coordinates for a meaningful result.'})[inspectionMode])});
+$('lightPreset').addEventListener('change',()=>{const p=$('lightPreset').value;if(p==='studio'){key.color.set('#ffffff');key.intensity=2.4;fill.color.set('#8b9cff');fill.intensity=1.1;hemi.intensity=1.8;scene.background.set('#10182b')}if(p==='sunset'){key.color.set('#ffb36b');key.intensity=2.8;fill.color.set('#ff6b8a');fill.intensity=.55;hemi.intensity=1.3;scene.background.set('#39243b')}if(p==='neon'){key.color.set('#65eaff');key.intensity=1.8;fill.color.set('#db54ff');fill.intensity=2;hemi.intensity=.8;scene.background.set('#10102a')}status(p+' lighting preset applied. These are procedural lights, not HDRI maps.')});
+$('turntable').addEventListener('click',()=>{turntableOn=!turntableOn;$('turntable').textContent=turntableOn?'Ⅱ Stop Turntable':'▶ Turntable';$('turntable').classList.toggle('active',turntableOn);status(turntableOn?'Turntable preview running.':'Turntable stopped.')});
+$('recordTurntable').addEventListener('click',()=>{if(recorder?.state==='recording'){recorder.stop();$('recordTurntable').textContent='● Record WebM';return}if(!canvas.captureStream||!window.MediaRecorder){status('This browser does not support viewport recording.');return}try{recordedChunks=[];const stream=canvas.captureStream(30);recorder=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm'});recorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(recordedChunks,{type:'video/webm'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='dream-it-turntable.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);status('Turntable video downloaded as WebM.')};recorder.start();turntableOn=true;$('turntable').textContent='Ⅱ Stop Turntable';$('recordTurntable').textContent='■ Stop & Download';status('Recording viewport to WebM. Tap Stop & Download when ready.')}catch(e){status('Recording could not start in this browser.')}});
 $('backgroundSelect').addEventListener('change',()=>{const c={dark:'#10182b',violet:'#241b3d',ocean:'#092b3c',light:'#dce3ef'}[$('backgroundSelect').value];scene.background=new THREE.Color(c)});
 function bounds(obj){return new THREE.Box3().setFromObject(obj)}
 function frame(obj){const box=bounds(obj),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;orbit.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(max*1.8,max*1.2,max*1.8));camera.near=Math.max(.01,max/100);camera.far=max*100;camera.updateProjectionMatrix();orbit.update()}
@@ -140,7 +155,10 @@ $('fileInput').addEventListener('change',async e=>{const file=e.target.files[0];
 stage.addEventListener('dragover',e=>{e.preventDefault();$('dropOverlay').classList.remove('hidden')});
 stage.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(!f)return;const dt=new DataTransfer();dt.items.add(f);$('fileInput').files=dt.files;$('fileInput').dispatchEvent(new Event('change'))});
 $('exportModel').addEventListener('click',async()=>{if(!root.children.length){status('Add or import a model before exporting.');return}status('Preparing GLB export…');try{const exporter=new GLTFExporter();const result=await exporter.parseAsync(root,{binary:true,onlyVisible:true,trs:false});const blob=new Blob([result],{type:'model/gltf-binary'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='dream-it-edited-model.glb';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status('Export complete. Your edited GLB has been downloaded.')}catch(err){console.error(err);status('Export failed for this model. Try removing unsupported materials or objects and export again.')}});
-function animate(){requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}animate();
+function animate(){requestAnimationFrame(animate);if(turntableOn)root.rotation.y+=.008;orbit.update();renderer.render(scene,camera)}animate();
+function downloadText(text,filename,type){const blob=new Blob([text],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+$('exportObj').addEventListener('click',()=>{if(!root.children.length){status('Add or import a model first.');return}try{downloadText(new OBJExporter().parse(root),'dream-it-model.obj','text/plain');status('OBJ file downloaded. Note: OBJ does not include PBR materials or animation.') }catch(e){status('OBJ export failed for this scene.')}});
+$('exportStl').addEventListener('click',()=>{if(!root.children.length){status('Add or import a model first.');return}try{downloadText(new STLExporter().parse(root,{binary:true}),'dream-it-model.stl','model/stl');status('STL file downloaded. STL is geometry-only and is suitable for many 3D printing workflows.')}catch(e){status('STL export failed for this scene.')}});
 window.addEventListener('beforeunload',()=>{if(sourceUrl)URL.revokeObjectURL(sourceUrl);renderer.dispose()});
 </script>
 </body></html>
