@@ -66,6 +66,11 @@
       text-align: center;
     }
 
+    .rename-model {
+      flex: 1 1 100%;
+      min-height: 42px;
+    }
+
     .empty-gallery {
       padding: 35px 15px;
       text-align: center;
@@ -268,6 +273,9 @@
             card.innerHTML = `
               <h3 class="model-name">${safeName}</h3>
               <p class="small-note">Preview unavailable.</p>
+              <div class="model-actions">
+                <button class="btn rename-model" type="button">Rename</button>
+              </div>
             `;
           } else {
             const safeUrl = escapeHTML(signedData.signedUrl);
@@ -287,6 +295,7 @@
                 <a class="btn primary" href="viewer.html?model=${encodeURIComponent(path)}">Open Viewer</a>
                 <a class="btn" href="${safeUrl}" download="${safeName}">Download</a>
                 <button class="btn delete-model" type="button" data-file="${safeName}">Delete</button>
+                <button class="btn rename-model" type="button">Rename project</button>
               </div>
             `;
           }
@@ -297,6 +306,56 @@
       }
 
       arrangeGallery();
+
+      gallery.querySelectorAll(".rename-model").forEach(function (button) {
+        button.addEventListener("click", async function () {
+          const card = button.closest(".model-card");
+          const oldPath = card?.dataset.storagePath;
+          const oldFileName = oldPath?.split("/").pop() || "";
+          if (!oldPath || !oldFileName) {
+            showMessage("Could not identify this model. Refresh the gallery and try again.");
+            return;
+          }
+
+          const oldBase = oldFileName.replace(/\\.glb$/i, "");
+          const entered = prompt("Enter a new project name (without .glb):", oldBase);
+          if (entered === null) return;
+
+          const cleanName = entered.trim();
+          if (!cleanName || cleanName.length > 70) {
+            showMessage("Project name must be between 1 and 70 characters.");
+            return;
+          }
+          const safeBase = cleanName.normalize("NFKD")
+            .replace(/[\\u0300-\\u036f]/g, "")
+            .replace(/[^a-zA-Z0-9_-]+/g, "_")
+            .replace(/^_+|_+$/g, "");
+          if (!safeBase) {
+            showMessage("Please use at least one letter or number in the project name.");
+            return;
+          }
+
+          const newFileName = safeBase + ".glb";
+          const newPath = currentUser.id + "/" + newFileName;
+          if (newPath === oldPath) {
+            showMessage("This project already has that name.");
+            return;
+          }
+
+          button.disabled = true;
+          button.textContent = "Renaming...";
+          try {
+            const { error } = await bucket.move(oldPath, newPath);
+            if (error) throw error;
+            showMessage("Project renamed successfully.");
+            await loadGallery();
+          } catch (error) {
+            showMessage(error.message || "Could not rename this project. The new name may already be in use.");
+            button.disabled = false;
+            button.textContent = "Rename project";
+          }
+        });
+      });
 
       gallery.querySelectorAll(".delete-model").forEach(function (button) {
 
